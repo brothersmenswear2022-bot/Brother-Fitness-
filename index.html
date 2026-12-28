@@ -1,1 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#f97316">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BROTHERS FITNESS">
+    <title>BROTHERS FITNESS | Gym Billing & Management Suite</title>
 
+    <!-- Official Gym Logo Icon, iPhone Home Screen & PWA Manifest -->
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+
+    <!-- Inline PWA Manifest Data URI referencing logo.png -->
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22BROTHERS%20FITNESS%22%2C%22short_name%22%3A%22BROTHERS%20FIT%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2309090b%22%2C%22theme_color%22%3A%22%23f97316%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22logo.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 6.5.1 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter, Oswald, Noto Sans Tamil -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bf: {
+                            bg: '#09090b',
+                            surface: '#111114',
+                            card: '#18181b',
+                            border: '#27272a',
+                            orange: '#f97316',
+                            red: '#ef4444',
+                            lime: '#84cc16'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Tamil', 'sans-serif'],
+                        display: ['Oswald', 'Inter', 'sans-serif'],
+                        tamil: ['Noto Sans Tamil', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body { background-color: #09090b; color: #f4f4f5; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        input, select, textarea { color-scheme: dark; }
+        @media print {
+            body * { visibility: hidden; }
+            #invoice-print-area, #invoice-print-area * { visibility: visible; }
+            #invoice-print-area { position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-[90vw]"></div>
+
+    <!-- Custom Confirm/Alert Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-[90] hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-bf-card border border-bf-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <h3 id="confirm-title" class="text-lg font-bold text-white mb-2">Confirm</h3>
+            <p id="confirm-message" class="text-sm text-zinc-300 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium">Cancel</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-bf-red hover:bg-red-600 text-white text-sm font-semibold">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UPI QR Modal -->
+    <div id="qr-modal" class="fixed inset-0 z-[85] hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-bf-card border border-bf-border rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-bf-orange">UPI Payment QR</span>
+                <button onclick="closeQRModal()" class="text-zinc-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <h3 id="qr-modal-name" class="text-lg font-bold text-white"></h3>
+            <p id="qr-modal-sub" class="text-xs text-zinc-400 mb-3"></p>
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-bf-lime/15 border border-bf-lime/40 text-bf-lime text-xs font-bold mb-4">
+                <i class="fa-solid fa-lock"></i>
+                <span id="qr-modal-badge">Exact Amount Locked: ₹0</span>
+            </div>
+            <div class="bg-white rounded-2xl p-3 inline-block mx-auto mb-4">
+                <img id="qr-modal-img" src="" alt="UPI QR Code" class="w-52 h-52 object-contain mx-auto">
+            </div>
+            <p id="qr-modal-upi" class="text-xs font-mono text-zinc-300 mb-4 break-all"></p>
+            <div class="flex gap-2 justify-center">
+                <a id="qr-modal-paylink" href="#" class="flex-1 px-4 py-2.5 rounded-xl bg-bf-orange hover:bg-orange-600 text-white text-sm font-semibold flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-mobile-screen"></i> Open UPI App
+                </a>
+                <button onclick="closeQRModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Freeze Membership Modal -->
+    <div id="freeze-modal" class="fixed inset-0 z-[85] hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-bf-card border border-bf-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-snowflake text-sky-400"></i> Freeze / Hold Membership</h3>
+                <button onclick="closeFreezeModal()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="freeze-member-info" class="text-xs text-zinc-400 mb-4"></p>
+            <input type="hidden" id="freeze-member-id">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Freeze Days (extends Expiry automatically)</label>
+                    <input type="number" id="freeze-days" min="1" max="180" value="7" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Reason (Optional)</label>
+                    <input type="text" id="freeze-reason" placeholder="Travel / Medical" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-sm text-white">
+                </div>
+                <button onclick="confirmFreezeMember()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm">Apply Freeze & Extend Expiry</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Cancel / Refund Modal -->
+    <div id="cancel-inv-modal" class="fixed inset-0 z-[85] hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-bf-card border border-bf-border rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-ban text-bf-red"></i> Cancel / Refund Invoice</h3>
+                <button onclick="closeCancelInvModal()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="cancel-inv-info" class="text-xs text-zinc-400 mb-4"></p>
+            <input type="hidden" id="cancel-inv-no">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Action Status</label>
+                    <select id="cancel-inv-status" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-sm text-white">
+                        <option value="Cancelled">Cancelled</option>
+                        <option value="Refunded">Refunded</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-zinc-400 mb-1">Reason *</label>
+                    <input type="text" id="cancel-inv-reason" placeholder="e.g. Wrong amount / Member withdrew" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-sm text-white">
+                </div>
+                <button onclick="confirmCancelInvoice()" class="w-full py-2.5 rounded-xl bg-bf-red hover:bg-red-600 text-white font-semibold text-sm">Confirm &amp; Update Ledger</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIN SCREEN (NO DEFAULT CREDENTIALS SHOWN) ==================== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-bf-bg">
+        <div class="w-full max-w-md bg-bf-card border border-bf-border rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-7">
+                <div class="w-24 h-24 mx-auto rounded-full bg-black border-2 border-zinc-800 flex items-center justify-center mb-4 shadow-xl overflow-hidden">
+                    <img src="logo.png" alt="BROTHERS FITNESS Logo" class="w-full h-full object-cover rounded-full bg-black border border-zinc-800" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');">
+                    <span class="hidden font-display text-3xl font-bold text-bf-orange tracking-wider">BF</span>
+                </div>
+                <h1 class="font-display text-3xl font-bold tracking-wider text-white">BROTHERS FITNESS</h1>
+                <p class="text-xs uppercase tracking-widest text-zinc-400 mt-1">Unisex Studio &bull; TVM</p>
+                <p class="font-tamil text-sm text-bf-orange mt-2">உங்கள் உடல்நலமே எங்கள் இலக்கு</p>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">User ID</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
+                        <input id="login-userid" type="text" required autocomplete="username" placeholder="Enter your User ID" class="w-full bg-bf-bg border border-bf-border focus:border-bf-orange focus:outline-none rounded-xl pl-10 pr-4 py-3 text-sm text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
+                        <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your Password" class="w-full bg-bf-bg border border-bf-border focus:border-bf-orange focus:outline-none rounded-xl pl-10 pr-4 py-3 text-sm text-white">
+                    </div>
+                </div>
+                <p id="login-error" class="text-xs text-bf-red hidden text-center font-medium"></p>
+                <button type="submit" class="w-full py-3 rounded-xl bg-bf-orange hover:bg-orange-600 text-white font-bold text-sm tracking-wide transition shadow-lg shadow-orange-500/20">
+                    Sign In
+                </button>
+            </form>
+            <p class="text-center text-[11px] text-zinc-500 mt-6">
+                <i class="fa-solid fa-phone mr-1 text-bf-orange"></i> 9944436352
+            </p>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+        <!-- Desktop Sidebar -->
+        <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-bf-surface border-r border-bf-border z-30">
+            <div class="p-5 border-b border-bf-border">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-full bg-black border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden shadow">
+                        <img src="logo.png" alt="BROTHERS FITNESS Logo" class="w-full h-full object-cover rounded-full bg-black border border-zinc-800" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');">
+                        <span class="hidden font-display font-bold text-bf-orange text-lg">BF</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="sidebar-gym-name" class="font-display text-lg font-bold text-white leading-tight truncate">BROTHERS FITNESS</h2>
+                        <p class="text-[11px] text-zinc-400 truncate">Unisex Studio &bull; TVM</p>
+                    </div>
+                </div>
+                <p id="sidebar-tagline" class="font-tamil text-[11px] text-bf-orange mt-2 truncate">உங்கள் உடல்நலமே எங்கள் இலக்கு</p>
+            </div>
+            <nav id="desktop-nav" class="flex-1 overflow-y-auto p-3 space-y-1"></nav>
+            <div class="p-4 border-t border-bf-border">
+                <div class="flex items-center justify-between gap-2 bg-bf-card rounded-xl p-2.5 border border-bf-border">
+                    <div class="min-w-0">
+                        <p id="current-user-name" class="text-xs font-bold text-white truncate">Admin</p>
+                        <p id="current-user-role" class="text-[10px] uppercase tracking-wider text-bf-lime">ADMIN</p>
+                    </div>
+                    <button onclick="handleLogout()" title="Logout" class="p-2 rounded-lg text-zinc-400 hover:text-bf-red hover:bg-bf-bg transition">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Top Bar -->
+        <header class="lg:hidden sticky top-0 z-30 bg-bf-surface/95 backdrop-blur border-b border-bf-border px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-full bg-black border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img src="logo.png" alt="BROTHERS FITNESS Logo" class="w-full h-full object-cover rounded-full bg-black border border-zinc-800" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');">
+                    <span class="hidden font-display font-bold text-bf-orange text-sm">BF</span>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="mobile-gym-name" class="font-display text-base font-bold text-white leading-none truncate">BROTHERS FITNESS</h1>
+                    <p id="mobile-page-title" class="text-[11px] text-bf-orange mt-0.5">Dashboard</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="mobile-role-badge" class="text-[10px] uppercase font-bold px-2 py-1 rounded-lg bg-bf-lime/15 text-bf-lime">ADMIN</span>
+                <button onclick="handleLogout()" class="p-2 rounded-lg bg-bf-card border border-bf-border text-zinc-300 hover:text-bf-red">
+                    <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 lg:pl-64 pb-24 lg:pb-10">
+            <div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+
+                <!-- 1. DASHBOARD VIEW -->
+                <section id="view-dashboard" class="app-view space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <h2 class="text-2xl font-bold text-white">Dashboard Overview</h2>
+                            <p class="text-xs text-zinc-400">Today: <span id="dash-today" class="text-zinc-200 font-medium"></span></p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="switchTab('members'); openNewMemberForm();" class="px-4 py-2 rounded-xl bg-bf-orange hover:bg-orange-600 text-white text-xs font-semibold flex items-center gap-2">
+                                <i class="fa-solid fa-user-plus"></i> Add Member
+                            </button>
+                            <button onclick="switchTab('billing')" class="px-4 py-2 rounded-xl bg-bf-card border border-bf-border hover:border-bf-orange text-white text-xs font-semibold flex items-center gap-2">
+                                <i class="fa-solid fa-receipt"></i> New Bill
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Grid -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <p class="text-xs text-zinc-400 mb-1">Active Members</p>
+                            <p id="kpi-active" class="text-2xl sm:text-3xl font-bold text-white">0</p>
+                            <p class="text-[11px] text-bf-lime mt-1"><i class="fa-solid fa-users mr-1"></i>Total: <span id="kpi-total-members">0</span></p>
+                        </div>
+                        <div id="kpi-revenue-card" class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <p class="text-xs text-zinc-400 mb-1">Total Revenue</p>
+                            <p id="kpi-revenue" class="text-2xl sm:text-3xl font-bold text-bf-orange">₹0</p>
+                            <p class="text-[11px] text-zinc-400 mt-1">Pending: <span id="kpi-pending" class="text-bf-red font-medium">₹0</span></p>
+                        </div>
+                        <div id="kpi-profit-card" class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <p class="text-xs text-zinc-400 mb-1">Net Profit (All-Time)</p>
+                            <p id="kpi-profit" class="text-2xl sm:text-3xl font-bold text-bf-lime">₹0</p>
+                            <p class="text-[11px] text-zinc-400 mt-1">Expenses: <span id="kpi-expenses">₹0</span></p>
+                        </div>
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <p class="text-xs text-zinc-400 mb-1">Expiring Soon (&le; 5d)</p>
+                            <p id="kpi-expiring" class="text-2xl sm:text-3xl font-bold text-bf-red">0</p>
+                            <p class="text-[11px] text-zinc-400 mt-1">Today Birthdays: <span id="kpi-birthdays" class="text-bf-orange font-medium">0</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Action Alert Cards -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-clock text-bf-red"></i> Expiring Soon (&le; 5 Days)</h3>
+                            <div id="dash-expiring-list" class="space-y-2 text-xs text-zinc-400"></div>
+                        </div>
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-cake-candles text-bf-orange"></i> Today's Birthdays</h3>
+                            <div id="dash-birthday-list" class="space-y-2 text-xs text-zinc-400"></div>
+                        </div>
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-user-clock text-amber-400"></i> Absent 3+ Days</h3>
+                            <div id="dash-absent-list" class="space-y-2 text-xs text-zinc-400"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. MEMBERS VIEW -->
+                <section id="view-members" class="app-view hidden space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <h2 class="text-2xl font-bold text-white">Members Management</h2>
+                        <div class="flex flex-wrap gap-2">
+                            <input id="member-search" oninput="renderMembers()" type="text" placeholder="Search name, ID, phone..." class="bg-bf-card border border-bf-border rounded-xl px-3 py-2 text-xs text-white flex-1 sm:w-56">
+                            <button onclick="openNewMemberForm()" class="px-4 py-2 rounded-xl bg-bf-orange hover:bg-orange-600 text-white text-xs font-semibold whitespace-nowrap">
+                                <i class="fa-solid fa-plus mr-1"></i> New Member
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Add / Edit Member Form Card -->
+                    <div id="member-form-card" class="hidden bg-bf-card border border-bf-border rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 id="member-form-title" class="text-base font-bold text-white">Add New Member</h3>
+                            <button onclick="closeMemberForm()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                        </div>
+                        <form id="member-form" onsubmit="saveMember(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                            <input type="hidden" id="m-edit-id">
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Membership ID</label>
+                                <input id="m-id" type="text" readonly class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-bf-orange font-mono font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Full Name *</label>
+                                <input id="m-name" type="text" required class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Phone (WhatsApp) *</label>
+                                <input id="m-phone" type="tel" required oninput="checkDuplicatePhone()" onblur="checkDuplicatePhone()" placeholder="10-digit number" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <!-- Duplicate Phone Detection Banner -->
+                            <div id="dup-phone-banner" class="hidden sm:col-span-2 lg:col-span-4 bg-amber-500/10 border border-amber-500/40 rounded-xl p-3.5 text-xs space-y-2">
+                                <div class="flex items-start gap-2 text-amber-300">
+                                    <i class="fa-solid fa-triangle-exclamation mt-0.5"></i>
+                                    <div>
+                                        <p class="font-bold">Duplicate Phone Number Detected!</p>
+                                        <p id="dup-phone-details" class="text-zinc-300 mt-0.5"></p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <button type="button" id="dup-switch-renewal-btn" class="px-3.5 py-1.5 rounded-lg bg-bf-orange hover:bg-orange-600 text-white font-bold">
+                                        <i class="fa-solid fa-rotate mr-1"></i> Switch to Renewal
+                                    </button>
+                                    <button type="button" onclick="dismissDuplicateBanner()" class="px-3.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium">
+                                        Continue as New Joining
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Gender</label>
+                                <select id="m-gender" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Date of Birth</label>
+                                <input id="m-dob" type="date" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Height (cm)</label>
+                                <input id="m-height" type="number" step="0.1" placeholder="172" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Weight (kg)</label>
+                                <input id="m-weight" type="number" step="0.1" placeholder="70" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Fitness Goal</label>
+                                <select id="m-goal" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                    <option>Weight Loss</option>
+                                    <option>Strength Training</option>
+                                    <option>Muscle Gain</option>
+                                    <option>General Fitness</option>
+                                    <option>Fat Loss + Toning</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-zinc-400 mb-1">Address</label>
+                                <input id="m-address" type="text" placeholder="Full address" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Batch</label>
+                                <select id="m-batch" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                    <option value="Morning">Morning</option>
+                                    <option value="Evening">Evening</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Plan *</label>
+                                <select id="m-plan" onchange="recalcMemberForm()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white"></select>
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Start Date *</label>
+                                <input id="m-start" type="date" required onchange="recalcMemberForm()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Expiry Date (Auto: 28th→27th)</label>
+                                <input id="m-expiry" type="date" required class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-bf-lime font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Personal Training (PT)?</label>
+                                <select id="m-pt" onchange="recalcMemberForm()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                    <option value="no">No (General Floor)</option>
+                                    <option value="yes">Yes (Personal Training)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">PT Fee (₹)</label>
+                                <input id="m-pt-fee" type="number" min="0" value="0" oninput="recalcMemberFeesOnly()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Total Gym Fee (₹)</label>
+                                <input id="m-total" type="number" readonly class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-bf-orange font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Amount Paid (₹)</label>
+                                <input id="m-paid" type="number" min="0" value="0" oninput="recalcMemberBalance()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Balance Due (₹)</label>
+                                <input id="m-balance" type="number" readonly class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-bf-red font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Payment Mode</label>
+                                <select id="m-mode" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                    <option value="UPI/GPay">UPI / GPay</option>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Card">Card</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-4">
+                                <label class="block text-zinc-400 mb-1">Notes</label>
+                                <input id="m-notes" type="text" placeholder="Any medical notes or instructions" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap justify-end gap-2 pt-2">
+                                <button type="button" onclick="closeMemberForm()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium">Cancel</button>
+                                <button type="submit" class="px-6 py-2.5 rounded-xl bg-bf-orange hover:bg-orange-600 text-white font-bold">Save Member</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Members Table -->
+                    <div class="bg-bf-card border border-bf-border rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-bf-surface text-zinc-400 uppercase tracking-wider border-b border-bf-border">
+                                    <tr>
+                                        <th class="px-4 py-3">Member</th>
+                                        <th class="px-4 py-3">Plan / PT</th>
+                                        <th class="px-4 py-3">Expiry</th>
+                                        <th class="px-4 py-3">Fees / Due</th>
+                                        <th class="px-4 py-3">Status</th>
+                                        <th class="px-4 py-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="members-tbody" class="divide-y divide-bf-border"></tbody>
+                            </table>
+                        </div>
+                        <div id="members-empty" class="hidden p-8 text-center text-sm text-zinc-500">
+                            <i class="fa-solid fa-users text-2xl mb-2 block text-zinc-600"></i>
+                            No members yet. Click <strong>New Member</strong> to add your first member!
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. BILLING & LOCKED UPI QR VIEW -->
+                <section id="view-billing" class="app-view hidden space-y-5">
+                    <h2 class="text-2xl font-bold text-white">Billing &amp; Locked UPI QR</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <!-- Invoice Form -->
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-5 space-y-3 text-xs">
+                            <h3 class="text-sm font-bold text-white mb-2">Generate Invoice</h3>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Select Member</label>
+                                <select id="b-member" onchange="fillBillingFromMember()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white"></select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-zinc-400 mb-1">Plan</label>
+                                    <select id="b-plan" onchange="recalcBilling()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-zinc-400 mb-1">Plan Fee (₹)</label>
+                                    <input id="b-plan-fee" type="number" min="0" value="0" oninput="recalcBilling()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-zinc-400 mb-1">Personal Training (PT)</label>
+                                    <select id="b-pt" onchange="toggleBillingPt()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                        <option value="no">No</option>
+                                        <option value="yes">Yes</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-zinc-400 mb-1">PT Fee (₹)</label>
+                                    <input id="b-pt-fee" type="number" min="0" value="0" oninput="recalcBilling()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div id="b-extra-wrap">
+                                    <label class="block text-zinc-400 mb-1">Extra / Personal Additional Charges (₹)</label>
+                                    <input id="b-extra" type="number" min="0" value="0" oninput="recalcBilling()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-zinc-400 mb-1">Discount (₹)</label>
+                                    <input id="b-discount" type="number" min="0" value="0" oninput="recalcBilling()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-zinc-400 mb-1">Total (₹)</label>
+                                    <input id="b-total" type="number" readonly class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-bf-orange font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-zinc-400 mb-1">Paid (₹)</label>
+                                    <input id="b-paid" type="number" min="0" value="0" oninput="recalcBillingBalance()" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-zinc-400 mb-1">Balance (₹)</label>
+                                    <input id="b-balance" type="number" readonly class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-bf-red font-bold">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-1">Payment Mode</label>
+                                <select id="b-mode" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2.5 text-white">
+                                    <option value="UPI/GPay">UPI / GPay</option>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Card">Card</option>
+                                </select>
+                            </div>
+                            <button onclick="saveInvoice()" class="w-full py-3 rounded-xl bg-bf-orange hover:bg-orange-600 text-white font-bold text-sm">
+                                <i class="fa-solid fa-file-invoice mr-1"></i> Save Invoice &amp; Update Preview
+                            </button>
+                        </div>
+
+                        <!-- Invoice Preview & Locked UPI QR -->
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-5 flex flex-col justify-between">
+                            <div id="invoice-print-area" class="space-y-4">
+                                <div class="flex justify-between items-start border-b border-bf-border pb-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-11 h-11 rounded-full bg-black border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+                                            <img src="logo.png" alt="BROTHERS FITNESS Logo" class="w-full h-full object-cover rounded-full bg-black border border-zinc-800" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');">
+                                            <span class="hidden font-display font-bold text-bf-orange text-base">BF</span>
+                                        </div>
+                                        <div>
+                                            <h3 id="inv-gym-name" class="font-display text-xl font-bold text-bf-orange">BROTHERS FITNESS</h3>
+                                            <p class="text-[11px] text-zinc-400">Unisex Studio &bull; TVM | <span id="inv-gym-phone">9944436352</span></p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right text-xs">
+                                        <p class="font-bold text-white" id="inv-no">INV-0001</p>
+                                        <p class="text-zinc-400" id="inv-date"></p>
+                                    </div>
+                                </div>
+                                <div class="text-xs space-y-1">
+                                    <p><span class="text-zinc-400">Member:</span> <span id="inv-member-name" class="text-white font-semibold">-</span></p>
+                                    <p><span class="text-zinc-400">Plan:</span> <span id="inv-plan-name" class="text-white">-</span></p>
+                                    <div class="flex justify-between pt-2 border-t border-bf-border">
+                                        <span class="text-zinc-400">Total Fee</span><span id="inv-total" class="text-white font-bold">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-zinc-400">Paid</span><span id="inv-paid" class="text-bf-lime font-bold">₹0</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-zinc-400">Balance Due</span><span id="inv-balance" class="text-bf-red font-bold">₹0</span>
+                                    </div>
+                                </div>
+                                <div class="bg-bf-bg border border-bf-border rounded-2xl p-4 text-center">
+                                    <span id="inv-qr-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-bf-lime/15 border border-bf-lime/40 text-bf-lime text-[11px] font-bold mb-3">
+                                        <i class="fa-solid fa-lock"></i> Exact Amount Locked: ₹0
+                                    </span>
+                                    <div class="bg-white rounded-xl p-2 inline-block mx-auto mb-2">
+                                        <img id="inv-qr-img" src="" alt="UPI QR" class="w-40 h-40 object-contain">
+                                    </div>
+                                    <p id="inv-upi-text" class="text-[11px] font-mono text-zinc-400"></p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 mt-4">
+                                <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold"><i class="fa-solid fa-print mr-1"></i> Print</button>
+                                <button onclick="sendInvoiceWhatsApp()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"><i class="fa-brands fa-whatsapp mr-1"></i> Send Invoice</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. ATTENDANCE & ABSENT FOLLOW-UP VIEW -->
+                <section id="view-attendance" class="app-view hidden space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <h2 class="text-2xl font-bold text-white">Daily Attendance</h2>
+                        <div class="flex flex-wrap gap-2">
+                            <input id="att-date" type="date" onchange="renderAttendance()" class="bg-bf-card border border-bf-border rounded-xl px-3 py-2 text-xs text-white">
+                            <select id="att-batch" onchange="renderAttendance()" class="bg-bf-card border border-bf-border rounded-xl px-3 py-2 text-xs text-white">
+                                <option value="All">All Batches</option>
+                                <option value="Morning">Morning</option>
+                                <option value="Evening">Evening</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <div class="lg:col-span-2 bg-bf-card border border-bf-border rounded-2xl p-4 space-y-2">
+                            <h3 class="text-sm font-bold text-white mb-2">Mark Present</h3>
+                            <div id="att-list" class="space-y-2"></div>
+                        </div>
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <h3 class="text-sm font-bold text-amber-400 mb-3 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> Absent 3+ Days Alert</h3>
+                            <div id="att-absent-list" class="space-y-2 text-xs"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. PT DIET BUILDER VIEW -->
+                <section id="view-diet" class="app-view hidden space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <h2 class="text-2xl font-bold text-white">PT Diet Builder</h2>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="diet-member" onchange="renderDietBuilder()" class="bg-bf-card border border-bf-border rounded-xl px-3 py-2 text-xs text-white min-w-[180px]"></select>
+                            <button onclick="sendDietWhatsApp()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+                                <i class="fa-brands fa-whatsapp mr-1"></i> Send Weekly Diet
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <!-- Food Library -->
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-white">Click-to-Add Foods</h3>
+                                <div class="flex gap-1">
+                                    <button onclick="setFoodFilter('All')" class="px-2 py-1 rounded-lg bg-zinc-800 text-[10px] text-white">All</button>
+                                    <button onclick="setFoodFilter('Veg')" class="px-2 py-1 rounded-lg bg-emerald-900/50 text-[10px] text-emerald-300">Veg</button>
+                                    <button onclick="setFoodFilter('Non-Veg')" class="px-2 py-1 rounded-lg bg-red-900/50 text-[10px] text-red-300">Non-Veg</button>
+                                </div>
+                            </div>
+                            <select id="diet-meal" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-xs text-bf-orange font-semibold">
+                                <option>Morning Breakfast</option>
+                                <option>Mid-Morning</option>
+                                <option>Lunch</option>
+                                <option>Pre-Workout</option>
+                                <option>Post-Workout</option>
+                                <option>Dinner</option>
+                            </select>
+                            <div id="food-library" class="max-h-80 overflow-y-auto space-y-1.5 pr-1"></div>
+                            <!-- Custom Food (Admin) -->
+                            <div id="custom-food-box" class="pt-3 border-t border-bf-border space-y-2 text-xs">
+                                <p class="font-semibold text-zinc-300">Add Custom Food</p>
+                                <input id="cf-name" placeholder="Food name (e.g. Ragi Malt)" class="w-full bg-bf-bg border border-bf-border rounded-lg px-2.5 py-1.5 text-white">
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <select id="cf-type" class="bg-bf-bg border border-bf-border rounded-lg px-2 py-1.5 text-white">
+                                        <option value="Veg">Veg</option>
+                                        <option value="Non-Veg">Non-Veg</option>
+                                    </select>
+                                    <input id="cf-cal" type="number" placeholder="Cal" class="bg-bf-bg border border-bf-border rounded-lg px-2 py-1.5 text-white">
+                                    <input id="cf-pro" type="number" step="0.1" placeholder="Protein g" class="bg-bf-bg border border-bf-border rounded-lg px-2 py-1.5 text-white">
+                                    <input id="cf-carb" type="number" step="0.1" placeholder="Carbs g" class="bg-bf-bg border border-bf-border rounded-lg px-2 py-1.5 text-white">
+                                    <input id="cf-fat" type="number" step="0.1" placeholder="Fat g" class="bg-bf-bg border border-bf-border rounded-lg px-2 py-1.5 text-white">
+                                    <button onclick="addCustomFood()" class="rounded-lg bg-bf-orange text-white font-semibold">+ Add</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Selected Meals & Macros -->
+                        <div class="lg:col-span-2 bg-bf-card border border-bf-border rounded-2xl p-4 space-y-4">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                                <div class="bg-bf-bg border border-bf-border rounded-xl p-2.5">
+                                    <p class="text-[10px] text-zinc-400">Daily Calories</p>
+                                    <p id="diet-tot-cal" class="text-lg font-bold text-bf-orange">0</p>
+                                </div>
+                                <div class="bg-bf-bg border border-bf-border rounded-xl p-2.5">
+                                    <p class="text-[10px] text-zinc-400">Protein (g)</p>
+                                    <p id="diet-tot-pro" class="text-lg font-bold text-bf-lime">0g</p>
+                                </div>
+                                <div class="bg-bf-bg border border-bf-border rounded-xl p-2.5">
+                                    <p class="text-[10px] text-zinc-400">Carbs (g)</p>
+                                    <p id="diet-tot-carb" class="text-lg font-bold text-sky-400">0g</p>
+                                </div>
+                                <div class="bg-bf-bg border border-bf-border rounded-xl p-2.5">
+                                    <p class="text-[10px] text-zinc-400">Fat (g)</p>
+                                    <p id="diet-tot-fat" class="text-lg font-bold text-amber-400">0g</p>
+                                </div>
+                            </div>
+                            <div id="diet-meals-container" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. PT WORKOUT BUILDER VIEW -->
+                <section id="view-workout" class="app-view hidden space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <h2 class="text-2xl font-bold text-white">PT Workout Builder</h2>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="wo-member" onchange="renderWorkoutBuilder()" class="bg-bf-card border border-bf-border rounded-xl px-3 py-2 text-xs text-white min-w-[160px]"></select>
+                            <select id="wo-day" onchange="renderWorkoutBuilder()" class="bg-bf-card border border-bf-border rounded-xl px-3 py-2 text-xs text-white">
+                                <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                                <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+                                <option>Push Day</option><option>Pull Day</option><option>Leg Day</option>
+                                <option>Upper Body</option><option>Lower Body</option><option>Full Body</option><option>Weight Loss HIIT</option>
+                            </select>
+                            <button onclick="sendWorkoutWhatsApp()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+                                <i class="fa-brands fa-whatsapp mr-1"></i> Send Program
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4 space-y-3">
+                            <h3 class="text-sm font-bold text-white">Exercises Library</h3>
+                            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                                <input id="wo-sets" type="number" value="3" placeholder="Sets" class="bg-bf-bg border border-bf-border rounded-lg px-2 py-1.5 text-white">
+                                <input id="wo-reps" type="text" value="12" placeholder="Reps" class="bg-bf-bg border border-bf-border rounded-lg px-2 py-1.5 text-white">
+                                <input id="wo-rest" type="text" value="60s" placeholder="Rest" class="bg-bf-bg border border-bf-border rounded-lg px-2 py-1.5 text-white">
+                            </div>
+                            <div id="exercise-library" class="max-h-96 overflow-y-auto space-y-1.5 pr-1"></div>
+                        </div>
+                        <div class="lg:col-span-2 bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <h3 class="text-sm font-bold text-white mb-3">Selected Day Program: <span id="wo-day-label" class="text-bf-orange">Monday</span></h3>
+                            <div id="wo-selected-list" class="space-y-2 text-xs"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. BODY MEASUREMENTS & TRANSFORMATION VIEW -->
+                <section id="view-measurements" class="app-view hidden space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <h2 class="text-2xl font-bold text-white">Body Measurements &amp; Progress</h2>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="meas-member" onchange="renderMeasurements()" class="bg-bf-card border border-bf-border rounded-xl px-3 py-2 text-xs text-white min-w-[180px]"></select>
+                            <button onclick="sendProgressWhatsApp()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+                                <i class="fa-brands fa-whatsapp mr-1"></i> Share Progress
+                            </button>
+                        </div>
+                    </div>
+                    <form onsubmit="saveMeasurement(event)" class="bg-bf-card border border-bf-border rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-xs items-end">
+                        <div><label class="block text-zinc-400 mb-1">Date</label><input id="meas-date" type="date" required class="w-full bg-bf-bg border border-bf-border rounded-xl px-2.5 py-2 text-white"></div>
+                        <div><label class="block text-zinc-400 mb-1">Weight (kg)</label><input id="meas-weight" type="number" step="0.1" required class="w-full bg-bf-bg border border-bf-border rounded-xl px-2.5 py-2 text-white"></div>
+                        <div><label class="block text-zinc-400 mb-1">Chest (in)</label><input id="meas-chest" type="number" step="0.1" class="w-full bg-bf-bg border border-bf-border rounded-xl px-2.5 py-2 text-white"></div>
+                        <div><label class="block text-zinc-400 mb-1">Waist (in)</label><input id="meas-waist" type="number" step="0.1" class="w-full bg-bf-bg border border-bf-border rounded-xl px-2.5 py-2 text-white"></div>
+                        <div><label class="block text-zinc-400 mb-1">Arms (in)</label><input id="meas-arms" type="number" step="0.1" class="w-full bg-bf-bg border border-bf-border rounded-xl px-2.5 py-2 text-white"></div>
+                        <div><label class="block text-zinc-400 mb-1">Thigh (in)</label><input id="meas-thigh" type="number" step="0.1" class="w-full bg-bf-bg border border-bf-border rounded-xl px-2.5 py-2 text-white"></div>
+                        <button type="submit" class="col-span-2 sm:col-span-1 py-2.5 rounded-xl bg-bf-orange hover:bg-orange-600 text-white font-bold">Log</button>
+                    </form>
+                    <div class="bg-bf-card border border-bf-border rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-bf-surface text-zinc-400 uppercase border-b border-bf-border">
+                                    <tr>
+                                        <th class="px-4 py-3">Date</th>
+                                        <th class="px-4 py-3">Weight (kg)</th>
+                                        <th class="px-4 py-3">Chest (in)</th>
+                                        <th class="px-4 py-3">Waist (in)</th>
+                                        <th class="px-4 py-3">Arms (in)</th>
+                                        <th class="px-4 py-3">Thigh (in)</th>
+                                        <th class="px-4 py-3 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="meas-tbody" class="divide-y divide-bf-border"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. EXPENSES & PROFIT VIEW (ADMIN ONLY) -->
+                <section id="view-expenses" class="app-view hidden space-y-5">
+                    <h2 class="text-2xl font-bold text-white">Expenses &amp; Monthly Profit</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <p class="text-xs text-zinc-400">This Month Collection</p>
+                            <p id="exp-month-col" class="text-2xl font-bold text-bf-orange">₹0</p>
+                        </div>
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <p class="text-xs text-zinc-400">This Month Expenses</p>
+                            <p id="exp-month-tot" class="text-2xl font-bold text-bf-red">₹0</p>
+                        </div>
+                        <div class="bg-bf-card border border-bf-border rounded-2xl p-4">
+                            <p class="text-xs text-zinc-400">This Month Net Profit</p>
+                            <p id="exp-month-net" class="text-2xl font-bold text-bf-lime">₹0</p>
+                        </div>
+                    </div>
+                    <form onsubmit="addExpense(event)" class="bg-bf-card border border-bf-border rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs items-end">
+                        <div><label class="block text-zinc-400 mb-1">Date</label><input id="e-date" type="date" required class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white"></div>
+                        <div><label class="block text-zinc-400 mb-1">Category</label>
+                            <select id="e-cat" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                                <option>Rent</option><option>Electricity</option><option>Staff Salary</option><option>Maintenance</option><option>Other</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2"><label class="block text-zinc-400 mb-1">Description</label><input id="e-desc" type="text" required placeholder="e.g. EB Bill December" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white"></div>
+                        <div class="flex gap-2">
+                            <input id="e-amt" type="number" min="1" required placeholder="₹" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-bf-orange text-white font-bold shrink-0">Add</button>
+                        </div>
+                    </form>
+                    <div class="bg-bf-card border border-bf-border rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-bf-surface text-zinc-400 uppercase border-b border-bf-border">
+                                    <tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Description</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3 text-right">Action</th></tr>
+                                </thead>
+                                <tbody id="exp-tbody" class="divide-y divide-bf-border"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 9. REPORTS VIEW -->
+                <section id="view-reports" class="app-view hidden space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <h2 class="text-2xl font-bold text-white">Payment Ledger &amp; Reports</h2>
+                        <div class="flex gap-2">
+                            <select id="rep-mode" onchange="renderReports()" class="bg-bf-card border border-bf-border rounded-xl px-3 py-2 text-xs text-white">
+                                <option value="All">All Modes</option>
+                                <option value="UPI/GPay">UPI/GPay</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card</option>
+                            </select>
+                            <button id="btn-export-csv" onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-bf-orange text-white text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i> Export CSV</button>
+                        </div>
+                    </div>
+                    <div class="bg-bf-card border border-bf-border rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-bf-surface text-zinc-400 uppercase border-b border-bf-border">
+                                    <tr><th class="px-4 py-3">Invoice</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Member</th><th class="px-4 py-3">Mode</th><th class="px-4 py-3">Total</th><th class="px-4 py-3">Paid</th><th class="px-4 py-3">Balance</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Action</th></tr>
+                                </thead>
+                                <tbody id="rep-tbody" class="divide-y divide-bf-border"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 10. SETTINGS & ACCESS CONTROL VIEW (ADMIN ONLY) -->
+                <section id="view-settings" class="app-view hidden space-y-6">
+                    <h2 class="text-2xl font-bold text-white">Settings &amp; Access Control</h2>
+
+                    <!-- Gym & UPI Settings -->
+                    <div class="bg-bf-card border border-bf-border rounded-2xl p-5 space-y-4 text-xs">
+                        <h3 class="text-sm font-bold text-white">Gym Details, UPI &amp; Default PT Fee</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <div><label class="block text-zinc-400 mb-1">Gym Name</label><input id="s-gym-name" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white"></div>
+                            <div><label class="block text-zinc-400 mb-1">Tamil Tagline</label><input id="s-tagline" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white"></div>
+                            <div><label class="block text-zinc-400 mb-1">Phone Number</label><input id="s-phone" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white"></div>
+                            <div><label class="block text-zinc-400 mb-1">UPI ID (for Locked QR)</label><input id="s-upi-id" placeholder="yourname@okaxis" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white font-mono"></div>
+                            <div><label class="block text-zinc-400 mb-1">UPI Display Name</label><input id="s-upi-name" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white"></div>
+                            <div><label class="block text-zinc-400 mb-1">Default PT Fee (₹)</label><input id="s-pt-fee" type="number" class="w-full bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white"></div>
+                        </div>
+                        <button onclick="saveGymSettings()" class="px-5 py-2.5 rounded-xl bg-bf-orange hover:bg-orange-600 text-white font-bold">Save Gym &amp; UPI Settings</button>
+                    </div>
+
+                    <!-- Membership Plans Manager -->
+                    <div class="bg-bf-card border border-bf-border rounded-2xl p-5 space-y-4 text-xs">
+                        <h3 class="text-sm font-bold text-white">Membership Plans &amp; Fees</h3>
+                        <div id="plans-list" class="space-y-2"></div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-bf-border">
+                            <input id="np-name" placeholder="Plan Name" class="bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                            <input id="np-months" type="number" min="0" value="1" placeholder="Months" class="bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                            <input id="np-days" type="number" min="1" value="30" placeholder="Days" class="bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                            <input id="np-price" type="number" min="0" placeholder="Price ₹" class="bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                            <button onclick="addPlan()" class="rounded-xl bg-bf-orange text-white font-bold">+ Add Plan</button>
+                        </div>
+                    </div>
+
+                    <!-- Users & Access Control -->
+                    <div class="bg-bf-card border border-bf-border rounded-2xl p-5 space-y-4 text-xs">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Login Users, Passwords &amp; Staff Permissions (Admin Control)</h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">By default, Delete Member, Export CSV, PT Diet Edit, and Cancel/Refund Invoice are locked to Admin only.</p>
+                        </div>
+                        <div id="users-list" class="space-y-2.5"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-bf-border">
+                            <input id="nu-name" placeholder="Staff Name" class="bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                            <input id="nu-id" placeholder="User ID" class="bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                            <input id="nu-pass" type="text" placeholder="Password" class="bg-bf-bg border border-bf-border rounded-xl px-3 py-2 text-white">
+                            <button onclick="addStaffUser()" class="rounded-xl bg-bf-lime text-zinc-950 font-bold">+ Add Staff</button>
+                        </div>
+                    </div>
+
+                    <!-- WhatsApp Templates -->
+                    <div class="bg-bf-card border border-bf-border rounded-2xl p-5 space-y-3 text-xs">
+                        <h3 class="text-sm font-bold text-white">Editable WhatsApp Templates</h3>
+                        <p class="text-[11px] text-zinc-400">Placeholders: <code class="text-bf-orange">{name} {id} {plan} {start} {expiry} {batch} {total} {paid} {balance} {upi} {inv} {gym} {phone}</code></p>
+                        <div><label class="block text-zinc-400 mb-1">Welcome Message</label><textarea id="tpl-welcome" rows="2" class="w-full bg-bf-bg border border-bf-border rounded-xl p-2.5 text-white"></textarea></div>
+                        <div><label class="block text-zinc-400 mb-1">Invoice Message</label><textarea id="tpl-invoice" rows="2" class="w-full bg-bf-bg border border-bf-border rounded-xl p-2.5 text-white"></textarea></div>
+                        <div><label class="block text-zinc-400 mb-1">Expiry Reminder (4–5 days before)</label><textarea id="tpl-expiry" rows="2" class="w-full bg-bf-bg border border-bf-border rounded-xl p-2.5 text-white"></textarea></div>
+                        <div><label class="block text-zinc-400 mb-1">Absent Follow-up</label><textarea id="tpl-absent" rows="2" class="w-full bg-bf-bg border border-bf-border rounded-xl p-2.5 text-white"></textarea></div>
+                        <div><label class="block text-zinc-400 mb-1">Birthday Wishes</label><textarea id="tpl-birthday" rows="2" class="w-full bg-bf-bg border border-bf-border rounded-xl p-2.5 text-white"></textarea></div>
+                        <button onclick="saveTemplates()" class="px-5 py-2.5 rounded-xl bg-bf-orange text-white font-bold">Save Templates</button>
+                    </div>
+
+                    <!-- Backup & Danger Zone -->
+                    <div class="bg-bf-card border border-bf-border rounded-2xl p-5 flex flex-wrap gap-3 items-center justify-between text-xs">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold"><i class="fa-solid fa-download mr-1"></i> Export Backup JSON</button>
+                            <label class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold cursor-pointer">
+                                <i class="fa-solid fa-upload mr-1"></i> Import Backup JSON
+                                <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                            </label>
+                        </div>
+                        <button onclick="clearAllRecordsPrompt()" class="px-4 py-2.5 rounded-xl bg-bf-red/15 border border-bf-red/50 hover:bg-bf-red hover:text-white text-bf-red font-bold transition">
+                            <i class="fa-solid fa-trash mr-1"></i> Clear All Records
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Mobile Bottom Navigation (Scrollable for all tabs) -->
+        <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-bf-surface/95 backdrop-blur border-t border-bf-border flex overflow-x-auto no-scrollbar px-2 py-1.5 gap-1"></nav>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'bf_tvm_suite_v9';
+        let state = null;
+        let currentUser = null;
+        let activeTab = 'dashboard';
+        let foodFilter = 'All';
+        let lastSavedInvoice = null;
+        let dismissedDupPhone = '';
+        const DEFAULT_PLANS = [
+            { id: 'daily', name: 'Daily Pass', days: 1, months: 0, price: 150 },
+            { id: 'weekly', name: 'Weekly Pass', days: 7, months: 0, price: 500 },
+            { id: 'monthly', name: 'Monthly', days: 30, months: 1, price: 1600 },
+            { id: 'quarterly', name: 'Quarterly (3 Months)', days: 90, months: 3, price: 3999 },
+            { id: 'halfyearly', name: 'Half Yearly (6 Months)', days: 180, months: 6, price: 6999 },
+            { id: 'annual', name: 'Annually (12 Months)', days: 365, months: 12, price: 11999 }
+        ];
+
+        const DEFAULT_FOODS = [
+            { id: 'f1', name: 'Milk (1 glass)', type: 'Veg', cal: 150, pro: 8, carb: 12, fat: 8 },
+            { id: 'f2', name: 'Oats (50g)', type: 'Veg', cal: 190, pro: 7, carb: 33, fat: 3.5 },
+            { id: 'f3', name: 'Whole Wheat Bread (2 slices)', type: 'Veg', cal: 160, pro: 6, carb: 30, fat: 2 },
+            { id: 'f4', name: 'Banana (1)', type: 'Veg', cal: 105, pro: 1.3, carb: 27, fat: 0.4 },
+            { id: 'f5', name: 'Apple (1)', type: 'Veg', cal: 95, pro: 0.5, carb: 25, fat: 0.3 },
+            { id: 'f6', name: 'Idli (2)', type: 'Veg', cal: 116, pro: 4, carb: 24, fat: 0.4 },
+            { id: 'f7', name: 'Dosa (1)', type: 'Veg', cal: 168, pro: 4, carb: 29, fat: 3.7 },
+            { id: 'f8', name: 'Paneer (100g)', type: 'Veg', cal: 265, pro: 18, carb: 1.2, fat: 20 },
+            { id: 'f9', name: 'Cooked Rice (1 cup)', type: 'Veg', cal: 205, pro: 4.3, carb: 45, fat: 0.4 },
+            { id: 'f10', name: 'Dal (1 cup)', type: 'Veg', cal: 230, pro: 18, carb: 40, fat: 0.8 },
+            { id: 'f11', name: 'Sprouts (50g)', type: 'Veg', cal: 75, pro: 6, carb: 12, fat: 0.5 },
+            { id: 'f12', name: 'Peanut Butter (1 tbsp)', type: 'Veg', cal: 95, pro: 4, carb: 3, fat: 8 },
+            { id: 'f13', name: 'Almonds (10)', type: 'Veg', cal: 70, pro: 2.5, carb: 2.5, fat: 6 },
+            { id: 'f14', name: 'Whey/Protein (1 scoop)', type: 'Veg', cal: 120, pro: 24, carb: 3, fat: 1.5 },
+            { id: 'f15', name: 'Boiled Egg (1 whole)', type: 'Non-Veg', cal: 78, pro: 6.3, carb: 0.6, fat: 5.3 },
+            { id: 'f16', name: 'Egg Whites (2)', type: 'Non-Veg', cal: 34, pro: 7.2, carb: 0.4, fat: 0.1 },
+            { id: 'f17', name: 'Chicken Breast (100g)', type: 'Non-Veg', cal: 165, pro: 31, carb: 0, fat: 3.6 },
+            { id: 'f18', name: 'Fish Fillet (100g)', type: 'Non-Veg', cal: 140, pro: 24, carb: 0, fat: 4.5 },
+            { id: 'f19', name: 'Prawns (100g)', type: 'Non-Veg', cal: 99, pro: 24, carb: 0.2, fat: 0.3 },
+            { id: 'f20', name: 'Lean Mutton (100g)', type: 'Non-Veg', cal: 210, pro: 26, carb: 0, fat: 11 }
+        ];
+
+        const DEFAULT_EXERCISES = [
+            'Bench Press', 'Incline Dumbbell Press', 'Squat', 'Deadlift', 'Overhead Press',
+            'Pull-Ups', 'Lat Pulldown', 'Seated Cable Row', 'Barbell Row', 'Dumbbell Curl',
+            'Hammer Curl', 'Tricep Pushdown', 'Skull Crushers', 'Leg Press', 'Lunges',
+            'Leg Extension', 'Hamstring Curl', 'Calf Raises', 'Lateral Raises', 'Plank',
+            'Hanging Leg Raises', 'Russian Twists', 'Burpees', 'Treadmill HIIT', 'Battle Ropes'
+        ];
+
+        const DEFAULT_TEMPLATES = {
+            welcome: 'Welcome to {gym}! 💪\nHi {name} (ID: {id}),\nPlan: {plan} | Batch: {batch}\nStart: {start} | Expiry: {expiry}\nஉங்கள் உடல்நலமே எங்கள் இலக்கு! Contact: {phone}',
+            invoice: '*{gym} - Payment Receipt*\nInvoice: {inv}\nMember: {name} ({id})\nPlan: {plan}\nTotal: ₹{total} | Paid: ₹{paid} | Balance: ₹{balance}\nUPI ID: {upi}\nThank you for training with us!',
+            expiry: 'Hi {name}, your {gym} membership ({plan}) expires on *{expiry}*.\nPlease renew to continue uninterrupted workouts. Fee: ₹{total}\nUPI ID: {upi} | Contact: {phone}',
+            absent: 'Hi {name}, we missed you at {gym} for the past few days! 💪 Consistency is key. See you in your next session!',
+            birthday: 'Happy Birthday {name}! 🎂🎉 Wishing you great health, strength, and happiness from the entire {gym} team!'
+        };
+
+        // ---- Date Utilities (28th -> 27th Calendar Month Logic) ----
+        function todayISO() { return new Date().toISOString().split('T')[0]; }
+        function formatISODate(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function addDays(dateStr, days) {
+            const d = new Date(dateStr + 'T00:00:00');
+            d.setDate(d.getDate() + Number(days));
+            return formatISODate(d);
+        }
+        function addMonthsClamped(dateStr, monthsToAdd) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const targetMonthIndex = (m - 1) + Number(monthsToAdd);
+            const targetYear = y + Math.floor(targetMonthIndex / 12);
+            const normMonth = ((targetMonthIndex % 12) + 12) % 12;
+            const lastDay = new Date(targetYear, normMonth + 1, 0).getDate();
+            return new Date(targetYear, normMonth, Math.min(d, lastDay));
+        }
+        function calculatePlanExpiry(startDateStr, plan) {
+            if (plan && Number(plan.months) > 0) {
+                const nextRenewal = addMonthsClamped(startDateStr, plan.months);
+                const exp = new Date(nextRenewal);
+                exp.setDate(exp.getDate() - 1);
+                return formatISODate(exp);
+            }
+            const days = plan ? Number(plan.days || 1) : 1;
+            return addDays(startDateStr, Math.max(0, days - 1));
+        }
+        function daysFromToday(dateStr) {
+            if (!dateStr) return -999;
+            const today = new Date(todayISO() + 'T00:00:00');
+            const target = new Date(dateStr + 'T00:00:00');
+            return Math.round((target - today) / (1000 * 60 * 60 * 24));
+        }
+        function formatINR(num) {
+            return '₹' + Number(num || 0).toLocaleString('en-IN');
+        }
+        function isActiveInvoice(inv) {
+            return !inv.status || inv.status === 'Active';
+        }
+        function hasPerm(permKey) {
+            if (!currentUser) return false;
+            if (currentUser.role === 'admin') return true;
+            return Boolean(currentUser.permissions && currentUser.permissions[permKey]);
+        }
+
+        // ---- State Initialization ----
+        function createSeedState() {
+            return {
+                settings: {
+                    gymName: 'BROTHERS FITNESS',
+                    tagline: 'உங்கள் உடல்நலமே எங்கள் இலக்கு',
+                    phone: '9944436352',
+                    upiId: 'brothersfitness@upi',
+                    upiName: 'BROTHERS FITNESS',
+                    defaultPtFee: 2000,
+                    idPrefix: 'BF-',
+                    idSeq: 1,
+                    invSeq: 1,
+                    templates: { ...DEFAULT_TEMPLATES }
+                },
+                users: [{ userId: 'admin', name: 'Prathap', password: 'password123', role: 'admin', permissions: { allowDeleteMember: true, allowExportCsv: true, allowPtEdit: true, allowInvoiceCancel: true } }],
+                plans: JSON.parse(JSON.stringify(DEFAULT_PLANS)),
+                foods: JSON.parse(JSON.stringify(DEFAULT_FOODS)),
+                members: [],
+                invoices: [],
+                attendance: {},
+                expenses: [],
+                measurements: {},
+                dietPlans: {},
+                workoutPlans: {}
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                state = raw ? JSON.parse(raw) : createSeedState();
+                if (!state.foods) state.foods = JSON.parse(JSON.stringify(DEFAULT_FOODS));
+                if (!state.settings.templates) state.settings.templates = { ...DEFAULT_TEMPLATES };
+                if (!state.attendance) state.attendance = {};
+                if (!state.expenses) state.expenses = [];
+                if (!state.measurements) state.measurements = {};
+                if (!state.dietPlans) state.dietPlans = {};
+                if (!state.workoutPlans) state.workoutPlans = {};
+                if (state.users) {
+                    state.users.forEach(u => {
+                        if (!u.permissions) {
+                            u.permissions = u.role === 'admin'
+                                ? { allowDeleteMember: true, allowExportCsv: true, allowPtEdit: true, allowInvoiceCancel: true }
+                                : { allowDeleteMember: false, allowExportCsv: false, allowPtEdit: false, allowInvoiceCancel: false };
+                        }
+                    });
+                }
+                saveState();
+            } catch (e) {
+                state = createSeedState();
+                saveState();
+            }
+        }
+        function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+        // ---- UI Helpers ----
+        function showToast(msg, type = 'success') {
+            const box = document.createElement('div');
+            const color = type === 'error' ? 'bg-bf-red' : type === 'info' ? 'bg-sky-600' : 'bg-emerald-600';
+            box.className = `${color} text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl transition-opacity duration-300`;
+            box.textContent = msg;
+            document.getElementById('toast-container').appendChild(box);
+            setTimeout(() => { box.style.opacity = '0'; setTimeout(() => box.remove(), 300); }, 2800);
+        }
+
+        function showConfirm(title, message, onOk) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            document.getElementById('confirm-cancel-btn').onclick = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+            document.getElementById('confirm-ok-btn').onclick = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); onOk(); };
+        }
+
+        function cleanPhone(p) {
+            const digits = String(p || '').replace(/\D/g, '');
+            return digits.length === 10 ? '91' + digits : digits;
+        }
+        function fillTemplate(tpl, vars) {
+            return String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => vars[k] !== undefined ? vars[k] : '');
+        }
+        function openWhatsApp(phone, text) {
+            const url = `https://wa.me/${cleanPhone(phone)}?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+        function buildUpiLink(amount, note) {
+            const pa = state.settings.upiId || 'brothersfitness@upi';
+            const pn = state.settings.upiName || state.settings.gymName;
+            return `upi://pay?pa=${encodeURIComponent(pa)}&pn=${encodeURIComponent(pn)}&am=${Number(amount || 0).toFixed(2)}&cu=INR&tn=${encodeURIComponent(note || 'Gym Fee')}`;
+        }
+        function buildQrUrl(upiLink) {
+            return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
+        }
+
+        // ---- Navigation Definition (Staff can bill & collect regular/PT fees; Financials, Diet, Workout & Settings are Admin-Only) ----
+        const NAV_ITEMS = [
+            { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie', adminOnly: false },
+            { id: 'members', label: 'Members', icon: 'fa-users', adminOnly: false },
+            { id: 'billing', label: 'Billing', icon: 'fa-receipt', adminOnly: false },
+            { id: 'attendance', label: 'Attendance', icon: 'fa-calendar-check', adminOnly: false },
+            { id: 'diet', label: 'PT Diet', icon: 'fa-utensils', adminOnly: true },
+            { id: 'workout', label: 'Workout', icon: 'fa-dumbbell', adminOnly: true },
+            { id: 'measurements', label: 'Progress', icon: 'fa-weight-scale', adminOnly: true },
+            { id: 'expenses', label: 'Expenses', icon: 'fa-wallet', adminOnly: true },
+            { id: 'reports', label: 'Reports', icon: 'fa-file-csv', adminOnly: true },
+            { id: 'settings', label: 'Settings', icon: 'fa-gear', adminOnly: true }
+        ];
+
+        function renderNav() {
+            const isAdmin = currentUser?.role === 'admin';
+            const items = NAV_ITEMS.filter(i => !i.adminOnly || isAdmin);
+            document.getElementById('desktop-nav').innerHTML = items.map(i => `
+                <button onclick="switchTab('${i.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${activeTab === i.id ? 'bg-bf-orange text-white shadow-lg shadow-orange-500/20' : 'text-zinc-400 hover:text-white hover:bg-bf-card'}">
+                    <i class="fa-solid ${i.icon} w-5 text-center"></i><span>${i.label}</span>
+                </button>`).join('');
+            document.getElementById('mobile-nav').innerHTML = items.map(i => `
+                <button onclick="switchTab('${i.id}')" class="flex flex-col items-center justify-center shrink-0 min-w-[66px] px-2 py-1.5 rounded-xl text-[10px] font-medium transition ${activeTab === i.id ? 'bg-bf-orange/15 text-bf-orange' : 'text-zinc-400'}">
+                    <i class="fa-solid ${i.icon} text-sm mb-0.5"></i><span>${i.label}</span>
+                </button>`).join('');
+        }
+
+        function switchTab(tabId) {
+            const item = NAV_ITEMS.find(i => i.id === tabId);
+            if (item?.adminOnly && currentUser?.role !== 'admin') {
+                showToast('Admin access required', 'error'); return;
+            }
+            activeTab = tabId;
+            document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            document.getElementById('mobile-page-title').textContent = item ? item.label : '';
+            renderNav();
+            if (tabId === 'dashboard') renderDashboard();
+            if (tabId === 'members') renderMembers();
+            if (tabId === 'billing') renderBillingView();
+            if (tabId === 'attendance') renderAttendance();
+            if (tabId === 'diet') renderDietBuilder();
+            if (tabId === 'workout') renderWorkoutBuilder();
+            if (tabId === 'measurements') renderMeasurements();
+            if (tabId === 'expenses') renderExpenses();
+            if (tabId === 'reports') renderReports();
+            if (tabId === 'settings') renderSettings();
+        }
+
+        // ---- Login / Logout ----
+        function handleLogin(e) {
+            e.preventDefault();
+            const uid = document.getElementById('login-userid').value.trim();
+            const pwd = document.getElementById('login-password').value;
+            const user = state.users.find(u => u.userId === uid && u.password === pwd);
+            if (!user) {
+                const err = document.getElementById('login-error');
+                err.textContent = 'Invalid User ID or Password';
+                err.classList.remove('hidden');
+                return;
+            }
+            currentUser = user;
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            syncBranding();
+            switchTab('dashboard');
+            showToast(`Welcome, ${user.name}!`);
+        }
+        function handleLogout() {
+            currentUser = null;
+            document.getElementById('login-password').value = '';
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+        function syncBranding() {
+            document.getElementById('sidebar-gym-name').textContent = state.settings.gymName;
+            document.getElementById('mobile-gym-name').textContent = state.settings.gymName;
+            document.getElementById('sidebar-tagline').textContent = state.settings.tagline;
+            document.getElementById('current-user-name').textContent = currentUser?.name || '';
+            document.getElementById('current-user-role').textContent = (currentUser?.role || '').toUpperCase();
+            document.getElementById('mobile-role-badge').textContent = (currentUser?.role || '').toUpperCase();
+        }
+
+        // ---- Dashboard ----
+        function getAbsentMembers() {
+            const today = todayISO();
+            return state.members.filter(m => {
+                if (daysFromToday(m.expiry) < 0) return false;
+                if (daysFromToday(m.start) > -3) return false;
+                let attendedRecent = false;
+                for (let i = 0; i < 3; i++) {
+                    const d = addDays(today, -i);
+                    if ((state.attendance[d] || []).includes(m.id)) attendedRecent = true;
+                }
+                return !attendedRecent;
+            });
+        }
+
+        function renderDashboard() {
+            const today = todayISO();
+            const isAdmin = currentUser?.role === 'admin';
+            document.getElementById('dash-today').textContent = today;
+            const active = state.members.filter(m => daysFromToday(m.expiry) >= 0);
+            const rev = state.invoices.filter(isActiveInvoice).reduce((s, i) => s + Number(i.paid || 0), 0);
+            const pending = state.members.reduce((s, m) => s + Number(m.balance || 0), 0);
+            const expTot = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+            const expiring = state.members.filter(m => { const d = daysFromToday(m.expiry); return d >= 0 && d <= 5; });
+            const mmdd = today.slice(5);
+            const birthdays = state.members.filter(m => m.dob && m.dob.slice(5) === mmdd);
+            const absents = getAbsentMembers();
+
+            document.getElementById('kpi-active').textContent = active.length;
+            document.getElementById('kpi-total-members').textContent = state.members.length;
+            document.getElementById('kpi-revenue').textContent = formatINR(rev);
+            document.getElementById('kpi-pending').textContent = formatINR(pending);
+            document.getElementById('kpi-profit').textContent = formatINR(rev - expTot);
+            document.getElementById('kpi-expenses').textContent = formatINR(expTot);
+            document.getElementById('kpi-revenue-card').classList.toggle('hidden', !isAdmin);
+            document.getElementById('kpi-profit-card').classList.toggle('hidden', !isAdmin);
+            document.getElementById('kpi-expiring').textContent = expiring.length;
+            document.getElementById('kpi-birthdays').textContent = birthdays.length;
+
+            document.getElementById('dash-expiring-list').innerHTML = expiring.length ? expiring.map(m => `
+                <div class="flex items-center justify-between bg-bf-bg border border-bf-border rounded-xl p-2.5">
+                    <div><p class="text-white font-semibold">${m.name}</p><p class="text-[10px] text-bf-red">Exp: ${m.expiry}</p></div>
+                    <button onclick="sendExpiryWA('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold"><i class="fa-brands fa-whatsapp mr-1"></i>Remind</button>
+                </div>`).join('') : '<p class="text-zinc-500">No members expiring in 5 days.</p>';
+
+            document.getElementById('dash-birthday-list').innerHTML = birthdays.length ? birthdays.map(m => `
+                <div class="flex items-center justify-between bg-bf-bg border border-bf-border rounded-xl p-2.5">
+                    <div><p class="text-white font-semibold">${m.name}</p><p class="text-[10px] text-bf-orange">${m.phone}</p></div>
+                    <button onclick="sendBirthdayWA('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-bf-orange text-white text-[10px] font-bold"><i class="fa-brands fa-whatsapp mr-1"></i>Wish</button>
+                </div>`).join('') : '<p class="text-zinc-500">No birthdays today.</p>';
+
+            document.getElementById('dash-absent-list').innerHTML = absents.length ? absents.slice(0, 6).map(m => `
+                <div class="flex items-center justify-between bg-bf-bg border border-bf-border rounded-xl p-2.5">
+                    <div><p class="text-white font-semibold">${m.name}</p><p class="text-[10px] text-amber-400">${m.batch}</p></div>
+                    <button onclick="sendAbsentWA('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-[10px] font-bold"><i class="fa-brands fa-whatsapp mr-1"></i>Follow-up</button>
+                </div>`).join('') : '<p class="text-zinc-500">Everyone is regular!</p>';
+        }
+
+        // ---- Members ----
+        function populatePlanSelect(selId) {
+            document.getElementById(selId).innerHTML = state.plans.map(p => `<option value="${p.id}">${p.name} (${formatINR(p.price)})</option>`).join('');
+        }
+        function openNewMemberForm() {
+            dismissedDupPhone = '';
+            document.getElementById('dup-phone-banner').classList.add('hidden');
+            document.getElementById('member-form-card').classList.remove('hidden');
+            document.getElementById('member-form-title').textContent = 'Add New Member';
+            document.getElementById('member-form').reset();
+            document.getElementById('m-edit-id').value = '';
+            document.getElementById('m-id').value = `${state.settings.idPrefix}${String(state.settings.idSeq).padStart(4, '0')}`;
+            document.getElementById('m-start').value = todayISO();
+            populatePlanSelect('m-plan');
+            document.getElementById('m-plan').value = state.plans.find(p => p.id === 'monthly')?.id || state.plans[0]?.id;
+            recalcMemberForm();
+        }
+        function closeMemberForm() {
+            document.getElementById('dup-phone-banner').classList.add('hidden');
+            document.getElementById('member-form-card').classList.add('hidden');
+        }
+        function checkDuplicatePhone() {
+            const editId = document.getElementById('m-edit-id').value;
+            const banner = document.getElementById('dup-phone-banner');
+            if (editId) { banner.classList.add('hidden'); return; }
+            const phoneDigits = String(document.getElementById('m-phone').value || '').replace(/\D/g, '');
+            if (phoneDigits.length < 10) { banner.classList.add('hidden'); return; }
+            if (dismissedDupPhone === phoneDigits) { banner.classList.add('hidden'); return; }
+            const match = state.members.find(m => String(m.phone || '').replace(/\D/g, '').endsWith(phoneDigits.slice(-10)));
+            if (!match) { banner.classList.add('hidden'); return; }
+            document.getElementById('dup-phone-details').textContent =
+                `${match.name} (${match.id}) • Plan: ${match.planName} • Expiry: ${match.expiry}`;
+            document.getElementById('dup-switch-renewal-btn').onclick = () => switchToRenewal(match.id);
+            banner.classList.remove('hidden');
+        }
+        function dismissDuplicateBanner() {
+            dismissedDupPhone = String(document.getElementById('m-phone').value || '').replace(/\D/g, '');
+            document.getElementById('dup-phone-banner').classList.add('hidden');
+            showToast('Continuing as New Joining', 'info');
+        }
+        function switchToRenewal(memberId) {
+            closeMemberForm();
+            switchTab('billing');
+            document.getElementById('b-member').value = memberId;
+            fillBillingFromMember();
+            showToast('Switched to Renewal Billing', 'info');
+        }
+        function recalcMemberForm() {
+            const p = state.plans.find(x => x.id === document.getElementById('m-plan').value);
+            const start = document.getElementById('m-start').value || todayISO();
+            if (p) document.getElementById('m-expiry').value = calculatePlanExpiry(start, p);
+            const isPt = document.getElementById('m-pt').value === 'yes';
+            if (isPt && Number(document.getElementById('m-pt-fee').value) === 0) {
+                document.getElementById('m-pt-fee').value = state.settings.defaultPtFee;
+            } else if (!isPt) {
+                document.getElementById('m-pt-fee').value = 0;
+            }
+            recalcMemberFeesOnly();
+        }
+        function recalcMemberFeesOnly() {
+            const p = state.plans.find(x => x.id === document.getElementById('m-plan').value);
+            const planFee = p ? Number(p.price) : 0;
+            const ptFee = document.getElementById('m-pt').value === 'yes' ? Number(document.getElementById('m-pt-fee').value || 0) : 0;
+            const total = planFee + ptFee;
+            document.getElementById('m-total').value = total;
+            recalcMemberBalance();
+        }
+        function recalcMemberBalance() {
+            const total = Number(document.getElementById('m-total').value || 0);
+            const paid = Number(document.getElementById('m-paid').value || 0);
+            document.getElementById('m-balance').value = Math.max(0, total - paid);
+        }
+        function saveMember(e) {
+            e.preventDefault();
+            const editId = document.getElementById('m-edit-id').value;
+            const p = state.plans.find(x => x.id === document.getElementById('m-plan').value);
+            const data = {
+                id: document.getElementById('m-id').value,
+                name: document.getElementById('m-name').value.trim(),
+                phone: document.getElementById('m-phone').value.trim(),
+                gender: document.getElementById('m-gender').value,
+                dob: document.getElementById('m-dob').value,
+                height: document.getElementById('m-height').value,
+                weight: document.getElementById('m-weight').value,
+                goal: document.getElementById('m-goal').value,
+                address: document.getElementById('m-address').value.trim(),
+                batch: document.getElementById('m-batch').value,
+                planId: p?.id || '',
+                planName: p?.name || '',
+                planPrice: p ? Number(p.price) : 0,
+                start: document.getElementById('m-start').value,
+                expiry: document.getElementById('m-expiry').value,
+                pt: document.getElementById('m-pt').value === 'yes',
+                ptFee: Number(document.getElementById('m-pt-fee').value || 0),
+                total: Number(document.getElementById('m-total').value || 0),
+                paid: Number(document.getElementById('m-paid').value || 0),
+                balance: Number(document.getElementById('m-balance').value || 0),
+                mode: document.getElementById('m-mode').value,
+                notes: document.getElementById('m-notes').value.trim(),
+                frozenInfo: null
+            };
+            if (editId) {
+                const idx = state.members.findIndex(m => m.id === editId);
+                if (idx >= 0) { data.frozenInfo = state.members[idx].frozenInfo || null; state.members[idx] = data; }
+                showToast('Member updated');
+            } else {
+                state.members.unshift(data);
+                state.settings.idSeq += 1;
+                if (data.paid > 0) {
+                    const invNo = `INV-${String(state.settings.invSeq++).padStart(4, '0')}`;
+                    state.invoices.unshift({
+                        invNo, date: todayISO(), memberId: data.id, memberName: data.name,
+                        planName: data.planName + (data.pt ? ' + PT' : ''),
+                        total: data.total, paid: data.paid, balance: data.balance, mode: data.mode,
+                        status: 'Active', cancelReason: '', cancelledAt: ''
+                    });
+                }
+                showToast('Member added!');
+            }
+            saveState(); closeMemberForm(); renderMembers();
+        }
+        function editMember(id) {
+            const m = state.members.find(x => x.id === id);
+            if (!m) return;
+            openNewMemberForm();
+            document.getElementById('member-form-title').textContent = 'Edit Member';
+            document.getElementById('m-edit-id').value = m.id;
+            document.getElementById('m-id').value = m.id;
+            document.getElementById('m-name').value = m.name;
+            document.getElementById('m-phone').value = m.phone;
+            document.getElementById('m-gender').value = m.gender || 'Male';
+            document.getElementById('m-dob').value = m.dob || '';
+            document.getElementById('m-height').value = m.height || '';
+            document.getElementById('m-weight').value = m.weight || '';
+            document.getElementById('m-goal').value = m.goal || 'Weight Loss';
+            document.getElementById('m-address').value = m.address || '';
+            document.getElementById('m-batch').value = m.batch || 'Morning';
+            document.getElementById('m-plan').value = m.planId;
+            document.getElementById('m-start').value = m.start;
+            document.getElementById('m-expiry').value = m.expiry;
+            document.getElementById('m-pt').value = m.pt ? 'yes' : 'no';
+            document.getElementById('m-pt-fee').value = m.ptFee || 0;
+            document.getElementById('m-total').value = m.total || 0;
+            document.getElementById('m-paid').value = m.paid || 0;
+            document.getElementById('m-balance').value = m.balance || 0;
+            document.getElementById('m-mode').value = m.mode || 'UPI/GPay';
+            document.getElementById('m-notes').value = m.notes || '';
+        }
+        function deleteMember(id) {
+            if (!hasPerm('allowDeleteMember')) { showToast('Only Admin can delete members', 'error'); return; }
+            showConfirm('Delete Member', `Remove member ${id}?`, () => {
+                state.members = state.members.filter(m => m.id !== id);
+                saveState(); renderMembers(); showToast('Member deleted');
+            });
+        }
+        function renderMembers() {
+            const q = (document.getElementById('member-search').value || '').toLowerCase();
+            const list = state.members.filter(m => `${m.id} ${m.name} ${m.phone}`.toLowerCase().includes(q));
+            const canDel = hasPerm('allowDeleteMember');
+            document.getElementById('members-empty').classList.toggle('hidden', list.length > 0);
+            document.getElementById('members-tbody').innerHTML = list.map(m => {
+                const days = daysFromToday(m.expiry);
+                const status = days < 0
+                    ? `<span class="px-2 py-0.5 rounded-full bg-bf-red/15 text-bf-red font-semibold">Expired</span>`
+                    : days <= 5 ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-semibold">${days}d left</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-bf-lime/15 text-bf-lime font-semibold">Active</span>`;
+                return `<tr class="hover:bg-bf-surface/60">
+                    <td class="px-4 py-3"><p class="font-bold text-white">${m.name}</p><p class="text-[11px] text-zinc-400">${m.id} &bull; ${m.phone} &bull; ${m.batch}</p></td>
+                    <td class="px-4 py-3"><p class="text-white">${m.planName}</p>${m.pt ? '<span class="text-[10px] text-bf-orange font-bold">PT Enabled</span>' : ''}</td>
+                    <td class="px-4 py-3"><p class="text-white">${m.expiry}</p><p class="text-[10px] text-zinc-400">Start: ${m.start}</p>${m.frozenInfo ? `<p class="text-[10px] text-sky-400">Frozen +${m.frozenInfo.days}d</p>` : ''}</td>
+                    <td class="px-4 py-3"><p class="text-white font-semibold">${formatINR(m.total)}</p>${m.balance > 0 ? `<p class="text-[10px] text-bf-red">Due: ${formatINR(m.balance)}</p>` : '<p class="text-[10px] text-bf-lime">Paid</p>'}</td>
+                    <td class="px-4 py-3">${status}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                        <button onclick="openMemberQR('${m.id}')" title="Show UPI QR" class="p-1.5 rounded-lg bg-bf-bg border border-bf-border text-bf-lime hover:border-bf-lime"><i class="fa-solid fa-qrcode"></i></button>
+                        <button onclick="sendWelcomeWA('${m.id}')" title="Welcome WhatsApp" class="p-1.5 rounded-lg bg-bf-bg border border-bf-border text-emerald-400 hover:border-emerald-400"><i class="fa-brands fa-whatsapp"></i></button>
+                        <button onclick="openFreezeModal('${m.id}')" title="Freeze Membership" class="p-1.5 rounded-lg bg-bf-bg border border-bf-border text-sky-400 hover:border-sky-400"><i class="fa-solid fa-snowflake"></i></button>
+                        <button onclick="editMember('${m.id}')" title="Edit" class="p-1.5 rounded-lg bg-bf-bg border border-bf-border text-zinc-300 hover:text-white"><i class="fa-solid fa-pen"></i></button>
+                        ${canDel ? `<button onclick="deleteMember('${m.id}')" title="Delete" class="p-1.5 rounded-lg bg-bf-bg border border-bf-border text-bf-red hover:border-bf-red"><i class="fa-solid fa-trash"></i></button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ---- QR & Freeze Modals ----
+        function openMemberQR(id) {
+            const m = state.members.find(x => x.id === id);
+            if (!m) return;
+            const amt = m.balance > 0 ? m.balance : m.total;
+            const link = buildUpiLink(amt, `${m.id} ${m.planName}`);
+            document.getElementById('qr-modal-name').textContent = m.name;
+            document.getElementById('qr-modal-sub').textContent = `${m.id} • ${m.planName}${m.pt ? ' + PT' : ''}`;
+            document.getElementById('qr-modal-badge').textContent = `Exact Amount Locked: ${formatINR(amt)}`;
+            document.getElementById('qr-modal-img').src = buildQrUrl(link);
+            document.getElementById('qr-modal-upi').textContent = `UPI: ${state.settings.upiId}`;
+            document.getElementById('qr-modal-paylink').href = link;
+            const modal = document.getElementById('qr-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function closeQRModal() { const m = document.getElementById('qr-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+        function openFreezeModal(id) {
+            const m = state.members.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('freeze-member-id').value = m.id;
+            document.getElementById('freeze-member-info').textContent = `${m.name} (${m.id}) — Current Expiry: ${m.expiry}`;
+            const modal = document.getElementById('freeze-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function closeFreezeModal() { const m = document.getElementById('freeze-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function confirmFreezeMember() {
+            const id = document.getElementById('freeze-member-id').value;
+            const days = Number(document.getElementById('freeze-days').value || 0);
+            const reason = document.getElementById('freeze-reason').value.trim();
+            const m = state.members.find(x => x.id === id);
+            if (!m || days <= 0) return;
+            m.expiry = addDays(m.expiry, days);
+            m.frozenInfo = { date: todayISO(), days, reason };
+            saveState(); closeFreezeModal(); renderMembers();
+            showToast(`Membership frozen & extended by ${days} days`);
+        }
+
+        // ---- Billing ----
+        function renderBillingView() {
+            const isAdmin = currentUser?.role === 'admin';
+            const extraWrap = document.getElementById('b-extra-wrap');
+            if (extraWrap) {
+                extraWrap.classList.toggle('hidden', !isAdmin);
+                if (!isAdmin) document.getElementById('b-extra').value = 0;
+            }
+            const sel = document.getElementById('b-member');
+            sel.innerHTML = `<option value="">-- Select Member --</option>` + state.members.map(m => `<option value="${m.id}">${m.name} (${m.id})</option>`).join('');
+            populatePlanSelect('b-plan');
+            document.getElementById('inv-gym-name').textContent = state.settings.gymName;
+            document.getElementById('inv-gym-phone').textContent = state.settings.phone;
+            document.getElementById('inv-date').textContent = todayISO();
+            document.getElementById('inv-no').textContent = `INV-${String(state.settings.invSeq).padStart(4, '0')}`;
+            recalcBilling();
+        }
+        function fillBillingFromMember() {
+            const m = state.members.find(x => x.id === document.getElementById('b-member').value);
+            if (!m) return;
+            document.getElementById('b-plan').value = m.planId;
+            document.getElementById('b-plan-fee').value = m.planPrice || 0;
+            document.getElementById('b-pt').value = m.pt ? 'yes' : 'no';
+            document.getElementById('b-pt-fee').value = m.pt ? (m.ptFee || state.settings.defaultPtFee) : 0;
+            recalcBilling();
+        }
+        function toggleBillingPt() {
+            const yes = document.getElementById('b-pt').value === 'yes';
+            document.getElementById('b-pt-fee').value = yes ? state.settings.defaultPtFee : 0;
+            recalcBilling();
+        }
+        function recalcBilling() {
+            const isAdmin = currentUser?.role === 'admin';
+            const p = state.plans.find(x => x.id === document.getElementById('b-plan').value);
+            const planFee = Number(document.getElementById('b-plan-fee').value || (p ? p.price : 0));
+            const ptFee = document.getElementById('b-pt').value === 'yes' ? Number(document.getElementById('b-pt-fee').value || 0) : 0;
+            const extra = isAdmin ? Number(document.getElementById('b-extra').value || 0) : 0;
+            const disc = Number(document.getElementById('b-discount').value || 0);
+            const total = Math.max(0, planFee + ptFee + extra - disc);
+            document.getElementById('b-total').value = total;
+            recalcBillingBalance();
+        }
+        function recalcBillingBalance() {
+            const total = Number(document.getElementById('b-total').value || 0);
+            const paid = Number(document.getElementById('b-paid').value || 0);
+            const bal = Math.max(0, total - paid);
+            document.getElementById('b-balance').value = bal;
+            const m = state.members.find(x => x.id === document.getElementById('b-member').value);
+            const p = state.plans.find(x => x.id === document.getElementById('b-plan').value);
+            const qrAmt = bal > 0 ? bal : total;
+            const upiLink = buildUpiLink(qrAmt, `${m ? m.id : 'BILL'} ${p ? p.name : ''}`);
+            document.getElementById('inv-member-name').textContent = m ? `${m.name} (${m.id})` : '-';
+            document.getElementById('inv-plan-name').textContent = (p ? p.name : '-') + (document.getElementById('b-pt').value === 'yes' ? ' + PT' : '');
+            document.getElementById('inv-total').textContent = formatINR(total);
+            document.getElementById('inv-paid').textContent = formatINR(paid);
+            document.getElementById('inv-balance').textContent = formatINR(bal);
+            document.getElementById('inv-qr-badge').innerHTML = `<i class="fa-solid fa-lock"></i> Exact Amount Locked: ${formatINR(qrAmt)}`;
+            document.getElementById('inv-qr-img').src = buildQrUrl(upiLink);
+            document.getElementById('inv-upi-text').textContent = `UPI: ${state.settings.upiId}`;
+        }
+        function saveInvoice() {
+            const m = state.members.find(x => x.id === document.getElementById('b-member').value);
+            if (!m) { showToast('Please select a member', 'error'); return; }
+            const p = state.plans.find(x => x.id === document.getElementById('b-plan').value);
+            const invNo = `INV-${String(state.settings.invSeq++).padStart(4, '0')}`;
+            const inv = {
+                invNo, date: todayISO(), memberId: m.id, memberName: m.name,
+                planName: (p ? p.name : '') + (document.getElementById('b-pt').value === 'yes' ? ' + PT' : ''),
+                total: Number(document.getElementById('b-total').value || 0),
+                paid: Number(document.getElementById('b-paid').value || 0),
+                balance: Number(document.getElementById('b-balance').value || 0),
+                mode: document.getElementById('b-mode').value,
+                status: 'Active', cancelReason: '', cancelledAt: ''
+            };
+            state.invoices.unshift(inv);
+            m.balance = inv.balance; m.paid = inv.paid; m.total = inv.total;
+            lastSavedInvoice = inv;
+            document.getElementById('inv-no').textContent = invNo;
+            saveState(); showToast(`Saved ${invNo}`);
+        }
+
+        // ---- WhatsApp Helpers ----
+        function sendWelcomeWA(id) {
+            const m = state.members.find(x => x.id === id); if (!m) return;
+            const msg = fillTemplate(state.settings.templates.welcome, { name: m.name, id: m.id, plan: m.planName, start: m.start, expiry: m.expiry, batch: m.batch, gym: state.settings.gymName, phone: state.settings.phone });
+            openWhatsApp(m.phone, msg);
+        }
+        function sendExpiryWA(id) {
+            const m = state.members.find(x => x.id === id); if (!m) return;
+            const msg = fillTemplate(state.settings.templates.expiry, { name: m.name, id: m.id, plan: m.planName, expiry: m.expiry, total: m.balance > 0 ? m.balance : m.total, upi: state.settings.upiId, gym: state.settings.gymName, phone: state.settings.phone });
+            openWhatsApp(m.phone, msg);
+        }
+        function sendAbsentWA(id) {
+            const m = state.members.find(x => x.id === id); if (!m) return;
+            openWhatsApp(m.phone, fillTemplate(state.settings.templates.absent, { name: m.name, gym: state.settings.gymName }));
+        }
+        function sendBirthdayWA(id) {
+            const m = state.members.find(x => x.id === id); if (!m) return;
+            openWhatsApp(m.phone, fillTemplate(state.settings.templates.birthday, { name: m.name, gym: state.settings.gymName }));
+        }
+        function sendInvoiceWhatsApp() {
+            const m = state.members.find(x => x.id === document.getElementById('b-member').value);
+            if (!m) { showToast('Select a member first', 'error'); return; }
+            const inv = lastSavedInvoice && lastSavedInvoice.memberId === m.id ? lastSavedInvoice : {
+                invNo: document.getElementById('inv-no').textContent,
+                planName: document.getElementById('inv-plan-name').textContent,
+                total: document.getElementById('b-total').value,
+                paid: document.getElementById('b-paid').value,
+                balance: document.getElementById('b-balance').value
+            };
+            const msg = fillTemplate(state.settings.templates.invoice, { inv: inv.invNo, name: m.name, id: m.id, plan: inv.planName, total: inv.total, paid: inv.paid, balance: inv.balance, upi: state.settings.upiId, gym: state.settings.gymName });
+            openWhatsApp(m.phone, msg);
+        }
+
+        // ---- Attendance ----
+        function renderAttendance() {
+            const dateEl = document.getElementById('att-date');
+            if (!dateEl.value) dateEl.value = todayISO();
+            const d = dateEl.value;
+            const batch = document.getElementById('att-batch').value;
+            const presentIds = state.attendance[d] || [];
+            const members = state.members.filter(m => batch === 'All' || m.batch === batch);
+            document.getElementById('att-list').innerHTML = members.length ? members.map(m => {
+                const isP = presentIds.includes(m.id);
+                return `<div class="flex items-center justify-between bg-bf-bg border border-bf-border rounded-xl px-3.5 py-2.5 text-xs">
+                    <div><p class="font-bold text-white">${m.name}</p><p class="text-[10px] text-zinc-400">${m.id} &bull; ${m.batch}</p></div>
+                    <button onclick="togglePresent('${d}','${m.id}')" class="px-3.5 py-1.5 rounded-lg font-bold transition ${isP ? 'bg-bf-lime text-zinc-950' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}">
+                        ${isP ? '<i class="fa-solid fa-check mr-1"></i>Present' : 'Mark Present'}
+                    </button>
+                </div>`;
+            }).join('') : '<p class="text-xs text-zinc-500">No members in this batch.</p>';
+            const absents = getAbsentMembers();
+            document.getElementById('att-absent-list').innerHTML = absents.length ? absents.map(m => `
+                <div class="flex items-center justify-between bg-bf-bg border border-bf-border rounded-xl p-2.5">
+                    <div><p class="font-semibold text-white">${m.name}</p><p class="text-[10px] text-zinc-400">${m.phone}</p></div>
+                    <button onclick="sendAbsentWA('${m.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold"><i class="fa-brands fa-whatsapp"></i></button>
+                </div>`).join('') : '<p class="text-zinc-500">No 3+ day absentees.</p>';
+        }
+        function togglePresent(dateStr, memberId) {
+            if (!state.attendance[dateStr]) state.attendance[dateStr] = [];
+            const idx = state.attendance[dateStr].indexOf(memberId);
+            if (idx >= 0) state.attendance[dateStr].splice(idx, 1); else state.attendance[dateStr].push(memberId);
+            saveState(); renderAttendance();
+        }
+
+        // ---- PT Diet Builder ----
+        function fillMemberSelect(id) {
+            const el = document.getElementById(id);
+            const prev = el.value;
+            el.innerHTML = `<option value="">-- Select Member --</option>` + state.members.map(m => `<option value="${m.id}">${m.name} (${m.id})${m.pt ? ' ★PT' : ''}</option>`).join('');
+            if (prev && state.members.some(m => m.id === prev)) el.value = prev;
+        }
+        function setFoodFilter(f) { foodFilter = f; renderDietBuilder(); }
+        function renderDietBuilder() {
+            fillMemberSelect('diet-member');
+            const canEditPt = hasPerm('allowPtEdit');
+            document.getElementById('custom-food-box').classList.toggle('hidden', !canEditPt);
+            const foods = state.foods.filter(f => foodFilter === 'All' || f.type === foodFilter);
+            document.getElementById('food-library').innerHTML = foods.map(f => `
+                <button onclick="addFoodToMeal('${f.id}')" class="w-full text-left flex items-center justify-between bg-bf-bg hover:border-bf-orange border border-bf-border rounded-xl px-3 py-2 text-[11px] transition">
+                    <div><p class="font-semibold text-white">${f.name}</p><p class="text-[10px] text-zinc-400">${f.cal} kcal | P:${f.pro}g C:${f.carb}g F:${f.fat}g</p></div>
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${f.type === 'Veg' ? 'bg-emerald-900/60 text-emerald-300' : 'bg-red-900/60 text-red-300'}">${f.type}</span>
+                </button>`).join('');
+            const mid = document.getElementById('diet-member').value;
+            const plan = (mid && state.dietPlans[mid]) ? state.dietPlans[mid] : {};
+            const meals = ['Morning Breakfast', 'Mid-Morning', 'Lunch', 'Pre-Workout', 'Post-Workout', 'Dinner'];
+            let dCal = 0, dPro = 0, dCarb = 0, dFat = 0;
+            document.getElementById('diet-meals-container').innerHTML = meals.map(meal => {
+                const items = plan[meal] || [];
+                let mCal = 0, mPro = 0;
+                const rows = items.map((it, idx) => {
+                    mCal += it.cal; mPro += it.pro; dCal += it.cal; dPro += it.pro; dCarb += it.carb; dFat += it.fat;
+                    return `<div class="flex items-center justify-between bg-bf-bg rounded-lg px-2.5 py-1.5 text-[11px]">
+                        <span class="text-white">${it.name} <span class="text-zinc-400">(${it.cal} kcal, P:${it.pro}g)</span></span>
+                        <button onclick="removeFoodFromMeal('${meal}',${idx})" class="text-bf-red hover:text-red-400"><i class="fa-solid fa-xmark"></i></button>
+                    </div>`;
+                }).join('');
+                return `<div class="border border-bf-border rounded-xl p-3 space-y-1.5">
+                    <div class="flex justify-between text-xs font-bold"><span class="text-bf-orange">${meal}</span><span class="text-zinc-300">${Math.round(mCal)} kcal | P: ${mPro.toFixed(1)}g</span></div>
+                    ${rows || '<p class="text-[11px] text-zinc-500">Click foods on the left to add.</p>'}
+                </div>`;
+            }).join('');
+            document.getElementById('diet-tot-cal').textContent = Math.round(dCal);
+            document.getElementById('diet-tot-pro').textContent = dPro.toFixed(1) + 'g';
+            document.getElementById('diet-tot-carb').textContent = dCarb.toFixed(1) + 'g';
+            document.getElementById('diet-tot-fat').textContent = dFat.toFixed(1) + 'g';
+        }
+        function addFoodToMeal(foodId) {
+            if (!hasPerm('allowPtEdit')) { showToast('PT Diet Edit is locked to Admin', 'error'); return; }
+            const mid = document.getElementById('diet-member').value;
+            if (!mid) { showToast('Select a member first', 'error'); return; }
+            const f = state.foods.find(x => x.id === foodId); if (!f) return;
+            const meal = document.getElementById('diet-meal').value;
+            if (!state.dietPlans[mid]) state.dietPlans[mid] = {};
+            if (!state.dietPlans[mid][meal]) state.dietPlans[mid][meal] = [];
+            state.dietPlans[mid][meal].push({ ...f });
+            saveState(); renderDietBuilder();
+        }
+        function removeFoodFromMeal(meal, idx) {
+            if (!hasPerm('allowPtEdit')) { showToast('PT Diet Edit is locked to Admin', 'error'); return; }
+            const mid = document.getElementById('diet-member').value;
+            if (!mid || !state.dietPlans[mid]?.[meal]) return;
+            state.dietPlans[mid][meal].splice(idx, 1);
+            saveState(); renderDietBuilder();
+        }
+        function addCustomFood() {
+            if (!hasPerm('allowPtEdit')) { showToast('Admin access required', 'error'); return; }
+            const name = document.getElementById('cf-name').value.trim();
+            if (!name) return;
+            state.foods.push({
+                id: 'cf_' + Date.now(), name, type: document.getElementById('cf-type').value,
+                cal: Number(document.getElementById('cf-cal').value || 0),
+                pro: Number(document.getElementById('cf-pro').value || 0),
+                carb: Number(document.getElementById('cf-carb').value || 0),
+                fat: Number(document.getElementById('cf-fat').value || 0)
+            });
+            document.getElementById('cf-name').value = '';
+            saveState(); renderDietBuilder(); showToast('Custom food added');
+        }
+        function sendDietWhatsApp() {
+            const mid = document.getElementById('diet-member').value;
+            const m = state.members.find(x => x.id === mid);
+            if (!m) { showToast('Select a member first', 'error'); return; }
+            const plan = state.dietPlans[mid] || {};
+            let text = `*${state.settings.gymName} - Weekly Diet Plan*\nMember: ${m.name}\n\n`;
+            let totCal = 0, totPro = 0;
+            Object.entries(plan).forEach(([meal, items]) => {
+                if (!items.length) return;
+                text += `*${meal}:*\n`;
+                items.forEach(it => { text += `• ${it.name} (${it.cal} kcal, P:${it.pro}g)\n`; totCal += it.cal; totPro += it.pro; });
+                text += '\n';
+            });
+            text += `*Daily Total:* ${Math.round(totCal)} kcal | Protein: ${totPro.toFixed(1)}g`;
+            openWhatsApp(m.phone, text);
+        }
+
+        // ---- PT Workout Builder ----
+        function renderWorkoutBuilder() {
+            fillMemberSelect('wo-member');
+            const day = document.getElementById('wo-day').value;
+            document.getElementById('wo-day-label').textContent = day;
+            document.getElementById('exercise-library').innerHTML = DEFAULT_EXERCISES.map(ex => `
+                <button onclick="addExercise('${ex}')" class="w-full text-left flex justify-between items-center bg-bf-bg hover:border-bf-orange border border-bf-border rounded-xl px-3 py-2 text-xs text-white transition">
+                    <span>${ex}</span><i class="fa-solid fa-plus text-bf-orange text-[10px]"></i>
+                </button>`).join('');
+            const mid = document.getElementById('wo-member').value;
+            const list = (mid && state.workoutPlans[mid]?.[day]) ? state.workoutPlans[mid][day] : [];
+            document.getElementById('wo-selected-list').innerHTML = list.length ? list.map((it, idx) => `
+                <div class="flex items-center justify-between bg-bf-bg border border-bf-border rounded-xl px-3.5 py-2.5">
+                    <div><p class="font-bold text-white">${it.name}</p><p class="text-[11px] text-bf-lime">${it.sets} sets × ${it.reps} reps &bull; Rest: ${it.rest}</p></div>
+                    <button onclick="removeExercise(${idx})" class="text-bf-red"><i class="fa-solid fa-trash"></i></button>
+                </div>`).join('') : '<p class="text-zinc-500">Select a member and click exercises on the left to build their program.</p>';
+        }
+        function addExercise(name) {
+            const mid = document.getElementById('wo-member').value;
+            if (!mid) { showToast('Select a member first', 'error'); return; }
+            const day = document.getElementById('wo-day').value;
+            if (!state.workoutPlans[mid]) state.workoutPlans[mid] = {};
+            if (!state.workoutPlans[mid][day]) state.workoutPlans[mid][day] = [];
+            state.workoutPlans[mid][day].push({
+                name, sets: document.getElementById('wo-sets').value || '3',
+                reps: document.getElementById('wo-reps').value || '12',
+                rest: document.getElementById('wo-rest').value || '60s'
+            });
+            saveState(); renderWorkoutBuilder();
+        }
+        function removeExercise(idx) {
+            const mid = document.getElementById('wo-member').value;
+            const day = document.getElementById('wo-day').value;
+            state.workoutPlans[mid][day].splice(idx, 1);
+            saveState(); renderWorkoutBuilder();
+        }
+        function sendWorkoutWhatsApp() {
+            const mid = document.getElementById('wo-member').value;
+            const m = state.members.find(x => x.id === mid);
+            if (!m) { showToast('Select a member first', 'error'); return; }
+            const day = document.getElementById('wo-day').value;
+            const list = state.workoutPlans[mid]?.[day] || [];
+            let text = `*${state.settings.gymName} - Workout Program (${day})*\nMember: ${m.name}\n\n`;
+            list.forEach((it, i) => text += `${i + 1}. ${it.name} — ${it.sets}×${it.reps} (Rest ${it.rest})\n`);
+            openWhatsApp(m.phone, text);
+        }
+
+        // ---- Body Measurements ----
+        function renderMeasurements() {
+            fillMemberSelect('meas-member');
+            if (!document.getElementById('meas-date').value) document.getElementById('meas-date').value = todayISO();
+            const mid = document.getElementById('meas-member').value;
+            const list = (mid && state.measurements[mid]) ? state.measurements[mid] : [];
+            const diffBadge = (curr, prev, unit) => {
+                if (prev === undefined || curr === '' || prev === '') return '';
+                const d = (Number(curr) - Number(prev)).toFixed(1);
+                if (Number(d) === 0) return '';
+                const cls = Number(d) < 0 ? 'text-bf-lime' : 'text-amber-400';
+                return ` <span class="text-[10px] ${cls}">(${Number(d) > 0 ? '+' : ''}${d}${unit})</span>`;
+            };
+            document.getElementById('meas-tbody').innerHTML = list.length ? list.map((it, i) => {
+                const prev = list[i + 1];
+                return `<tr>
+                    <td class="px-4 py-3 text-white font-medium">${it.date}</td>
+                    <td class="px-4 py-3 text-white">${it.weight}${diffBadge(it.weight, prev?.weight, '')}</td>
+                    <td class="px-4 py-3 text-zinc-300">${it.chest || '-'}${diffBadge(it.chest, prev?.chest, '')}</td>
+                    <td class="px-4 py-3 text-zinc-300">${it.waist || '-'}${diffBadge(it.waist, prev?.waist, '')}</td>
+                    <td class="px-4 py-3 text-zinc-300">${it.arms || '-'}${diffBadge(it.arms, prev?.arms, '')}</td>
+                    <td class="px-4 py-3 text-zinc-300">${it.thigh || '-'}${diffBadge(it.thigh, prev?.thigh, '')}</td>
+                    <td class="px-4 py-3 text-right"><button onclick="deleteMeasurement('${mid}',${i})" class="text-bf-red"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="7" class="p-6 text-center text-zinc-500">Select a member and log measurements.</td></tr>';
+        }
+        function saveMeasurement(e) {
+            e.preventDefault();
+            const mid = document.getElementById('meas-member').value;
+            if (!mid) { showToast('Select a member first', 'error'); return; }
+            if (!state.measurements[mid]) state.measurements[mid] = [];
+            state.measurements[mid].unshift({
+                date: document.getElementById('meas-date').value,
+                weight: document.getElementById('meas-weight').value,
+                chest: document.getElementById('meas-chest').value,
+                waist: document.getElementById('meas-waist').value,
+                arms: document.getElementById('meas-arms').value,
+                thigh: document.getElementById('meas-thigh').value
+            });
+            saveState(); renderMeasurements(); showToast('Measurement logged');
+        }
+        function deleteMeasurement(mid, idx) {
+            state.measurements[mid].splice(idx, 1); saveState(); renderMeasurements();
+        }
+        function sendProgressWhatsApp() {
+            const mid = document.getElementById('meas-member').value;
+            const m = state.members.find(x => x.id === mid);
+            if (!m) { showToast('Select a member first', 'error'); return; }
+            const latest = state.measurements[mid]?.[0];
+            if (!latest) { showToast('No measurements logged yet', 'error'); return; }
+            const text = `*${state.settings.gymName} - Body Progress Update*\nMember: ${m.name}\nDate: ${latest.date}\nWeight: ${latest.weight} kg\nChest: ${latest.chest || '-'} in | Waist: ${latest.waist || '-'} in\nArms: ${latest.arms || '-'} in | Thigh: ${latest.thigh || '-'} in\nKeep pushing! 💪`;
+            openWhatsApp(m.phone, text);
+        }
+
+        // ---- Expenses (Admin Only) ----
+        function renderExpenses() {
+            if (!document.getElementById('e-date').value) document.getElementById('e-date').value = todayISO();
+            const ym = todayISO().slice(0, 7);
+            const col = state.invoices.filter(i => isActiveInvoice(i) && i.date.startsWith(ym)).reduce((s, i) => s + Number(i.paid || 0), 0);
+            const exp = state.expenses.filter(e => e.date.startsWith(ym)).reduce((s, e) => s + Number(e.amount || 0), 0);
+            document.getElementById('exp-month-col').textContent = formatINR(col);
+            document.getElementById('exp-month-tot').textContent = formatINR(exp);
+            document.getElementById('exp-month-net').textContent = formatINR(col - exp);
+            document.getElementById('exp-tbody').innerHTML = state.expenses.length ? state.expenses.map((e, i) => `
+                <tr>
+                    <td class="px-4 py-3 text-zinc-300">${e.date}</td>
+                    <td class="px-4 py-3 text-bf-orange font-semibold">${e.category}</td>
+                    <td class="px-4 py-3 text-white">${e.desc}</td>
+                    <td class="px-4 py-3 text-bf-red font-bold">${formatINR(e.amount)}</td>
+                    <td class="px-4 py-3 text-right"><button onclick="deleteExpense(${i})" class="text-bf-red"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`).join('') : '<tr><td colspan="5" class="p-6 text-center text-zinc-500">No expenses logged yet.</td></tr>';
+        }
+        function addExpense(e) {
+            e.preventDefault();
+            state.expenses.unshift({
+                date: document.getElementById('e-date').value,
+                category: document.getElementById('e-cat').value,
+                desc: document.getElementById('e-desc').value.trim(),
+                amount: Number(document.getElementById('e-amt').value || 0)
+            });
+            document.getElementById('e-desc').value = '';
+            document.getElementById('e-amt').value = '';
+            saveState(); renderExpenses(); showToast('Expense added');
+        }
+        function deleteExpense(i) {
+            state.expenses.splice(i, 1); saveState(); renderExpenses(); showToast('Expense deleted');
+        }
+
+        // ---- Reports & Invoice Cancellation / Refund Log ----
+        function renderReports() {
+            const mode = document.getElementById('rep-mode').value;
+            const list = state.invoices.filter(i => mode === 'All' || i.mode === mode);
+            const canCancel = hasPerm('allowInvoiceCancel');
+            document.getElementById('btn-export-csv').classList.toggle('hidden', !hasPerm('allowExportCsv'));
+            document.getElementById('rep-tbody').innerHTML = list.length ? list.map(i => {
+                const status = i.status || 'Active';
+                const badge = status === 'Active'
+                    ? `<span class="px-2 py-0.5 rounded-full bg-bf-lime/15 text-bf-lime font-semibold">Active</span>`
+                    : status === 'Refunded'
+                    ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-semibold">Refunded</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-bf-red/15 text-bf-red font-semibold">Cancelled</span>`;
+                const meta = status !== 'Active' && i.cancelReason ? `<p class="text-[10px] text-zinc-400 mt-0.5">${i.cancelReason}</p>` : '';
+                const actionBtn = (status === 'Active' && canCancel)
+                    ? `<button onclick="openCancelInvModal('${i.invNo}')" class="px-2.5 py-1 rounded-lg bg-bf-red/15 border border-bf-red/40 text-bf-red text-[10px] font-bold hover:bg-bf-red hover:text-white transition">Cancel / Refund</button>`
+                    : `<span class="text-[10px] text-zinc-500">${i.cancelledAt || '-'}</span>`;
+                return `<tr class="${status !== 'Active' ? 'opacity-70' : ''}">
+                    <td class="px-4 py-3 text-bf-orange font-mono font-bold">${i.invNo}</td>
+                    <td class="px-4 py-3 text-zinc-300">${i.date}</td>
+                    <td class="px-4 py-3 text-white">${i.memberName} (${i.memberId})</td>
+                    <td class="px-4 py-3 text-zinc-300">${i.mode}</td>
+                    <td class="px-4 py-3 text-white font-semibold ${status !== 'Active' ? 'line-through text-zinc-400' : ''}">${formatINR(i.total)}</td>
+                    <td class="px-4 py-3 font-bold ${status !== 'Active' ? 'line-through text-zinc-400' : 'text-bf-lime'}">${formatINR(i.paid)}</td>
+                    <td class="px-4 py-3 text-bf-red">${formatINR(i.balance)}</td>
+                    <td class="px-4 py-3">${badge}${meta}</td>
+                    <td class="px-4 py-3 text-right">${actionBtn}</td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="9" class="p-6 text-center text-zinc-500">No invoices yet.</td></tr>';
+        }
+        function openCancelInvModal(invNo) {
+            if (!hasPerm('allowInvoiceCancel')) { showToast('Only Admin can cancel or refund invoices', 'error'); return; }
+            const inv = state.invoices.find(x => x.invNo === invNo); if (!inv) return;
+            document.getElementById('cancel-inv-no').value = invNo;
+            document.getElementById('cancel-inv-info').textContent = `${inv.invNo} • ${inv.memberName} • Paid: ${formatINR(inv.paid)}`;
+            document.getElementById('cancel-inv-reason').value = '';
+            const modal = document.getElementById('cancel-inv-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function closeCancelInvModal() {
+            const modal = document.getElementById('cancel-inv-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+        function confirmCancelInvoice() {
+            const invNo = document.getElementById('cancel-inv-no').value;
+            const status = document.getElementById('cancel-inv-status').value;
+            const reason = document.getElementById('cancel-inv-reason').value.trim();
+            if (!reason) { showToast('Please enter a reason', 'error'); return; }
+            const inv = state.invoices.find(x => x.invNo === invNo);
+            if (!inv) return;
+            inv.status = status;
+            inv.cancelReason = reason;
+            inv.cancelledAt = new Date().toLocaleString('en-IN');
+            saveState(); closeCancelInvModal(); renderReports();
+            showToast(`${invNo} marked as ${status}`);
+        }
+        function exportCSV() {
+            if (!hasPerm('allowExportCsv')) { showToast('Only Admin can export CSV', 'error'); return; }
+            const rows = [['Invoice', 'Date', 'Member ID', 'Member Name', 'Plan', 'Mode', 'Total', 'Paid', 'Balance', 'Status', 'Cancel Reason', 'Cancelled At']];
+            state.invoices.forEach(i => rows.push([i.invNo, i.date, i.memberId, i.memberName, i.planName, i.mode, i.total, i.paid, i.balance, i.status || 'Active', i.cancelReason || '', i.cancelledAt || '']));
+            const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            a.download = `brothers_fitness_report_${todayISO()}.csv`;
+            a.click();
+        }
+
+        // ---- Settings & Access Control ----
+        function renderSettings() {
+            document.getElementById('s-gym-name').value = state.settings.gymName;
+            document.getElementById('s-tagline').value = state.settings.tagline;
+            document.getElementById('s-phone').value = state.settings.phone;
+            document.getElementById('s-upi-id').value = state.settings.upiId;
+            document.getElementById('s-upi-name').value = state.settings.upiName;
+            document.getElementById('s-pt-fee').value = state.settings.defaultPtFee;
+
+            document.getElementById('plans-list').innerHTML = state.plans.map((p, i) => `
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-center bg-bf-bg border border-bf-border rounded-xl p-2">
+                    <input value="${p.name}" onchange="state.plans[${i}].name=this.value;saveState()" class="bg-transparent text-white px-2 py-1">
+                    <input type="number" value="${p.months}" onchange="state.plans[${i}].months=Number(this.value);saveState()" class="bg-transparent text-zinc-300 px-2 py-1" title="Months">
+                    <input type="number" value="${p.days}" onchange="state.plans[${i}].days=Number(this.value);saveState()" class="bg-transparent text-zinc-300 px-2 py-1" title="Days">
+                    <input type="number" value="${p.price}" onchange="state.plans[${i}].price=Number(this.value);saveState()" class="bg-transparent text-bf-orange font-bold px-2 py-1">
+                    <button onclick="deletePlan(${i})" class="text-bf-red text-right pr-2"><i class="fa-solid fa-trash"></i></button>
+                </div>`).join('');
+
+            document.getElementById('users-list').innerHTML = state.users.map((u, i) => `
+                <div class="bg-bf-bg border border-bf-border rounded-xl p-3 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-center">
+                        <input value="${u.name}" onchange="state.users[${i}].name=this.value;saveState();syncBranding()" class="bg-transparent text-white px-2 py-1 border border-transparent focus:border-bf-border rounded">
+                        <input value="${u.userId}" onchange="state.users[${i}].userId=this.value;saveState()" class="bg-transparent text-bf-orange font-mono px-2 py-1 border border-transparent focus:border-bf-border rounded">
+                        <input value="${u.password}" onchange="state.users[${i}].password=this.value;saveState()" class="bg-transparent text-zinc-300 font-mono px-2 py-1 border border-transparent focus:border-bf-border rounded">
+                        <span class="text-[10px] uppercase font-bold ${u.role === 'admin' ? 'text-bf-lime' : 'text-sky-400'} px-2">${u.role}</span>
+                        ${u.role === 'admin' ? '<span class="text-[10px] text-zinc-500 text-right pr-2">Primary Admin</span>' : `<button onclick="deleteUser(${i})" class="text-bf-red text-right pr-2"><i class="fa-solid fa-trash"></i></button>`}
+                    </div>
+                    ${u.role === 'staff' ? `
+                    <div class="flex flex-wrap gap-3 pt-2 border-t border-bf-border text-[11px] text-zinc-300">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${u.permissions?.allowDeleteMember ? 'checked' : ''} onchange="toggleUserPerm(${i},'allowDeleteMember',this.checked)" class="accent-bf-orange"> Delete Member</label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${u.permissions?.allowExportCsv ? 'checked' : ''} onchange="toggleUserPerm(${i},'allowExportCsv',this.checked)" class="accent-bf-orange"> Export CSV</label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${u.permissions?.allowPtEdit ? 'checked' : ''} onchange="toggleUserPerm(${i},'allowPtEdit',this.checked)" class="accent-bf-orange"> PT Diet Edit</label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${u.permissions?.allowInvoiceCancel ? 'checked' : ''} onchange="toggleUserPerm(${i},'allowInvoiceCancel',this.checked)" class="accent-bf-orange"> Cancel/Refund Invoice</label>
+                    </div>` : ''}
+                </div>`).join('');
+
+            const t = state.settings.templates;
+            document.getElementById('tpl-welcome').value = t.welcome;
+            document.getElementById('tpl-invoice').value = t.invoice;
+            document.getElementById('tpl-expiry').value = t.expiry;
+            document.getElementById('tpl-absent').value = t.absent;
+            document.getElementById('tpl-birthday').value = t.birthday;
+        }
+        function saveGymSettings() {
+            state.settings.gymName = document.getElementById('s-gym-name').value.trim();
+            state.settings.tagline = document.getElementById('s-tagline').value.trim();
+            state.settings.phone = document.getElementById('s-phone').value.trim();
+            state.settings.upiId = document.getElementById('s-upi-id').value.trim();
+            state.settings.upiName = document.getElementById('s-upi-name').value.trim();
+            state.settings.defaultPtFee = Number(document.getElementById('s-pt-fee').value || 2000);
+            saveState(); syncBranding(); showToast('Settings saved');
+        }
+        function addPlan() {
+            const name = document.getElementById('np-name').value.trim();
+            const price = Number(document.getElementById('np-price').value || 0);
+            if (!name) return;
+            state.plans.push({
+                id: 'plan_' + Date.now(), name,
+                months: Number(document.getElementById('np-months').value || 0),
+                days: Number(document.getElementById('np-days').value || 30), price
+            });
+            document.getElementById('np-name').value = ''; document.getElementById('np-price').value = '';
+            saveState(); renderSettings(); showToast('Plan added');
+        }
+        function deletePlan(i) { if (state.plans.length <= 1) return; state.plans.splice(i, 1); saveState(); renderSettings(); }
+        function addStaffUser() {
+            const name = document.getElementById('nu-name').value.trim();
+            const userId = document.getElementById('nu-id').value.trim();
+            const password = document.getElementById('nu-pass').value;
+            if (!name || !userId || !password) { showToast('Fill all staff fields', 'error'); return; }
+            if (state.users.some(u => u.userId === userId)) { showToast('User ID already exists', 'error'); return; }
+            state.users.push({
+                userId, name, password, role: 'staff',
+                permissions: { allowDeleteMember: false, allowExportCsv: false, allowPtEdit: false, allowInvoiceCancel: false }
+            });
+            document.getElementById('nu-name').value = ''; document.getElementById('nu-id').value = ''; document.getElementById('nu-pass').value = '';
+            saveState(); renderSettings(); showToast('Staff user added (Admin-only locks ON)');
+        }
+        function toggleUserPerm(userIdx, permKey, checked) {
+            if (!state.users[userIdx].permissions) state.users[userIdx].permissions = {};
+            state.users[userIdx].permissions[permKey] = checked;
+            saveState();
+            showToast('Staff permission updated');
+        }
+        function deleteUser(i) { state.users.splice(i, 1); saveState(); renderSettings(); showToast('User removed'); }
+        function saveTemplates() {
+            state.settings.templates = {
+                welcome: document.getElementById('tpl-welcome').value,
+                invoice: document.getElementById('tpl-invoice').value,
+                expiry: document.getElementById('tpl-expiry').value,
+                absent: document.getElementById('tpl-absent').value,
+                birthday: document.getElementById('tpl-birthday').value
+            };
+            saveState(); showToast('WhatsApp templates saved');
+        }
+        function exportBackupJSON() {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+            a.download = `brothers_fitness_backup_${todayISO()}.json`;
+            a.click();
+        }
+        function importBackupJSON(e) {
+            const file = e.target.files?.[0]; if (!file) return;
+            const r = new FileReader();
+            r.onload = () => {
+                try {
+                    const parsed = JSON.parse(r.result);
+                    if (!parsed.users || !parsed.settings) throw new Error('Invalid');
+                    state = parsed; saveState(); renderSettings(); showToast('Backup imported successfully');
+                } catch { showToast('Invalid backup JSON file', 'error'); }
+            };
+            r.readAsText(file);
+        }
+        function clearAllRecordsPrompt() {
+            showConfirm('Clear All Records', 'This will delete all members, invoices, attendance, expenses, diet/workout plans and reset IDs to BF-0001. Admin & settings stay safe.', () => {
+                state.members = []; state.invoices = []; state.attendance = {}; state.expenses = [];
+                state.measurements = {}; state.dietPlans = {}; state.workoutPlans = {};
+                state.settings.idSeq = 1; state.settings.invSeq = 1;
+                saveState(); renderDashboard(); showToast('All records cleared — starting fresh!');
+            });
+        }
+
+        // ---- Init ----
+        window.onload = function () { loadState(); };
+    </script>
+</body>
+</html>
