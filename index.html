@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BROTHERS FITNESS — Gym &amp; Billing Suite (v40)</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --card2: #1f2430;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --border: #2c3342;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.14);
+      --danger: #dc2626;
+      --nav-h: 64px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(249, 115, 22, 0.2); }
+    html, body {
+      margin: 0; padding: 0; max-width: 100vw; overflow-x: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      font-size: 13px; line-height: 1.4;
+    }
+    .hidden { display: none !important; }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(15, 17, 21, 0.96); border-bottom: 1px solid var(--border);
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      backdrop-filter: blur(8px);
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .bf-logo {
+      width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--accent);
+      background: #0a0c10; color: var(--accent); display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 14px; flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: var(--accent); font-weight: 600; }
+    .top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .role-badge {
+      padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      background: rgba(22, 163, 74, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35);
+      text-transform: uppercase;
+    }
+    .role-badge.staff { background: rgba(59, 130, 246, 0.16); color: #60a5fa; border-color: rgba(96, 165, 250, 0.35); }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    /* Main Layout */
+    .main-wrap { width: 100%; max-width: 1340px; margin: 0 auto; padding: 12px 12px calc(var(--nav-h) + 24px); }
+    @media (min-width: 1024px) { .main-wrap { padding: 18px 22px calc(var(--nav-h) + 30px); } }
+
+    /* Fixed Bottom Navigation */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: var(--nav-h);
+      background: #12151c; border-top: 1px solid var(--border); display: flex; align-items: center;
+      overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 0 4px;
+    }
+    @media (min-width: 1024px) { .bottom-nav { justify-content: center; gap: 4px; } }
+    .nav-item {
+      flex: 0 0 auto; min-width: 68px; height: 52px; border: none; border-radius: 10px;
+      background: transparent; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 600; cursor: pointer; padding: 4px 8px;
+    }
+    .nav-item svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+
+    /* Cards & Grids */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin-bottom: 12px; }
+    .card h3 { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
+    .page-title { margin: 0 0 10px; font-size: 18px; font-weight: 900; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 900px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (min-width: 768px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 20px; font-weight: 900; margin-top: 3px; color: #fff; }
+    .kpi-val.orange { color: var(--accent); }
+
+    /* Forms & Buttons */
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit;
+    }
+    input[type="password"] { -webkit-text-security: disc; }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-toggle { position: absolute; right: 8px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 700; }
+
+    .btn {
+      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: transform 0.08s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.wa { background: #15803d; border-color: #16a34a; color: #fff; }
+    .btn.danger { background: rgba(220, 38, 38, 0.16); border-color: rgba(220, 38, 38, 0.45); color: #f87171; }
+    .btn.selected-pill { outline: 2px solid #fb923c; background: rgba(249, 115, 22, 0.24); color: #ffedd5; }
+    .btn.sm { padding: 5px 9px; font-size: 11px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Alerts & Badges */
+    .alert-amber {
+      background: var(--warn-bg); border: 1px solid rgba(245, 158, 11, 0.45); border-left: 4px solid #f59e0b;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: #fde68a;
+    }
+    .alert-danger {
+      background: rgba(220, 38, 38, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); border-left: 4px solid #dc2626;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; color: #fecaca;
+    }
+    .alert-ok {
+      background: rgba(22, 163, 74, 0.14); border: 1px solid rgba(74, 222, 128, 0.4); border-left: 4px solid #16a34a;
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; color: #bbf7d0;
+    }
+    .confirm-box {
+      background: rgba(249, 115, 22, 0.12); border: 1px solid rgba(249, 115, 22, 0.55);
+      border-radius: 10px; padding: 12px; margin-top: 10px;
+    }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; background: var(--card2); border: 1px solid var(--border); color: var(--text); }
+    .badge.active { background: rgba(22, 163, 74, 0.16); color: #4ade80; border-color: rgba(74, 222, 128, 0.35); }
+    .badge.grace { background: rgba(217, 119, 6, 0.16); color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); }
+    .badge.blocked { background: rgba(220, 38, 38, 0.16); color: #f87171; border-color: rgba(248, 113, 113, 0.35); }
+    .sub { font-size: 11px; color: var(--muted); }
+
+    /* Tables */
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }
+
+    /* Modals & Toast */
+    .modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, 0.78); display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .modal-card { width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .toast { position: fixed; bottom: calc(var(--nav-h) + 14px); right: 14px; z-index: 200; background: var(--ok); color: #fff; padding: 9px 14px; border-radius: 9px; font-weight: 700; font-size: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
+
+    /* Chips & Workout Checkboxes */
+    .chip {
+      padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer;
+      border: 1px solid var(--border); background: var(--card2); color: var(--muted);
+    }
+    .chip.on { background: var(--accent-soft); border-color: var(--accent); color: #ffedd5; }
+    .ex-item {
+      display: flex; align-items: center; gap: 7px; padding: 8px 10px;
+      background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
+      cursor: pointer; font-size: 12px;
+    }
+    .ex-item input { width: auto; margin: 0; }
+    .diet-slot-card { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+
+    /* Code box for SQL */
+    .code-box {
+      background: #090b0f; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #93c5fd;
+      overflow-x: auto; white-space: pre; margin-top: 6px;
+    }
+
+    /* Colorful A4 Invoice (100% English) */
+    .a4-invoice { background: #fff; color: #111827; border: 2px solid #f97316; border-radius: 12px; overflow: hidden; margin-top: 12px; }
+    .a4-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #ea580c 100%);
+      color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .a4-body { padding: 14px 16px; }
+    .a4-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (min-width: 768px) { .a4-meta { grid-template-columns: repeat(4, 1fr); } }
+    .a4-box { background: #fff7ed; border: 1px solid #fed7aa; border-left: 3px solid #f97316; border-radius: 7px; padding: 8px 10px; }
+    .a4-box .k { font-size: 9px; color: #9a3412; font-weight: 800; text-transform: uppercase; }
+    .a4-box .v { font-size: 12px; font-weight: 800; color: #111827; margin-top: 2px; word-break: break-word; }
+    .a4-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 12px; }
+    .a4-table th { background: #0f172a; color: #fff; padding: 8px 10px; text-align: left; }
+    .a4-table td { border-bottom: 1px solid #e5e7eb; padding: 8px 10px; color: #111827; white-space: normal; }
+    .a4-totals { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+    .a4-total-box { min-width: 210px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+    .a4-total-row { display: flex; justify-content: space-between; padding: 2px 0; }
+    .a4-total-row.grand { font-weight: 900; color: #ea580c; border-top: 1px solid #cbd5e1; margin-top: 4px; padding-top: 5px; font-size: 13px; }
+    .a4-sig { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 22px 0 12px; }
+    .a4-sig div { border-top: 1.5px solid #374151; padding-top: 5px; font-size: 11px; font-weight: 700; color: #111827; }
+    .a4-rules { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; font-size: 10.5px; line-height: 1.45; color: #374151; }
+
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .no-print, .topbar, .bottom-nav, #loginView, #toast, .modal-bg { display: none !important; }
+      .main-wrap { padding: 0 !important; max-width: none !important; }
+      .a4-invoice, .a4-banner, .a4-box, .a4-table th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .a4-meta { grid-template-columns: repeat(4, 1fr) !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="loginView" style="max-width:400px;margin:48px auto;padding:0 12px;">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <div class="bf-logo">BF</div>
+        <div>
+          <div id="loginGymName" style="font-size:18px;font-weight:900;">BROTHERS FITNESS</div>
+          <div class="sub">Gym Management &amp; Billing Suite (v40)</div>
+        </div>
+      </div>
+      <label for="loginId">User ID / Email</label>
+      <input id="loginId" value="admin@brothersfitness.in" style="margin-bottom:8px;" autocomplete="username" />
+      <label for="loginPw">Password / PIN</label>
+      <div class="pw-wrap" style="margin-bottom:12px;">
+        <input id="loginPw" type="password" value="1234" autocomplete="current-password" />
+        <button type="button" class="pw-toggle" data-pwtoggle="loginPw">SHOW</button>
+      </div>
+      <button type="button" class="btn primary" id="btnLogin" style="width:100%;">Sign In</button>
+      <div id="loginErr" class="sub" style="color:#f87171;text-align:center;margin-top:6px;min-height:16px;"></div>
+      <div style="text-align:center;margin-top:4px;">
+        <button type="button" id="btnOpenRecovery" style="background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;text-decoration:underline;">
+          Forgot Password / Reset Login ID &amp; PIN?
+        </button>
+      </div>
+      <div class="row-wrap" style="margin-top:10px;">
+        <button type="button" class="btn" style="flex:1;" data-quick="admin@brothersfitness.in|1234">Admin (1234)</button>
+        <button type="button" class="btn" style="flex:1;" data-quick="staff@brothersfitness.in|5678">Staff (5678)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECOVERY MODAL -->
+  <div id="recoveryModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">
+        <h3 style="margin:0;">Reset Login ID &amp; PIN</h3>
+        <button type="button" class="btn sm" id="btnCloseRecovery">Close</button>
+      </div>
+      <div class="row-wrap" style="margin-bottom:10px;">
+        <button type="button" class="btn primary" style="flex:1;" id="recTabAdmin" data-rectab="admin">Admin Reset</button>
+        <button type="button" class="btn" style="flex:1;" id="recTabStaff" data-rectab="staff">Staff Reset</button>
+      </div>
+      <div id="recAdminPane">
+        <div class="sub" style="margin-bottom:8px;">Verify with registered <b>Gym Phone</b> or <b>Recovery Master Code</b>.</div>
+        <label>Gym Phone or Recovery Master Code</label>
+        <input id="recAdminVerify" placeholder="e.g. 9944436352 or BF-RESET-2026" style="margin-bottom:8px;" />
+        <label>New Admin User ID (optional)</label>
+        <input id="recAdminNewId" placeholder="Leave blank to keep current" style="margin-bottom:8px;" />
+        <label>New Admin Password / PIN</label>
+        <div class="pw-wrap" style="margin-bottom:10px;">
+          <input id="recAdminNewPin" type="password" placeholder="Enter new PIN" />
+          <button type="button" class="pw-toggle" data-pwtoggle="recAdminNewPin">SHOW</button>
+        </div>
+        <div class="row-wrap">
+          <button type="button" class="btn primary" style="flex:1;" id="btnDoAdminReset">Verify &amp; Reset</button>
+          <button type="button" class="btn" id="btnShowAdminId">Show ID</button>
+        </div>
+        <div id="recAdminResult" class="sub" style="margin-top:8px;"></div>
+      </div>
+      <div id="recStaffPane" class="hidden">
+        <div class="sub" style="margin-bottom:8px;">Verify with <b>Admin PIN</b> or registered <b>Gym Phone</b>.</div>
+        <label>Select Staff</label>
+        <select id="recStaffSelect" style="margin-bottom:8px;"></select>
+        <label>Admin PIN or Gym Phone</label>
+        <input id="recStaffVerify" placeholder="Enter Admin PIN or Gym Phone" style="margin-bottom:8px;" />
+        <label>New Staff User ID (optional)</label>
+        <input id="recStaffNewId" placeholder="Leave blank to keep current" style="margin-bottom:8px;" />
+        <label>New Staff PIN</label>
+        <div class="pw-wrap" style="margin-bottom:10px;">
+          <input id="recStaffNewPin" type="password" placeholder="Enter new PIN" />
+          <button type="button" class="pw-toggle" data-pwtoggle="recStaffNewPin">SHOW</button>
+        </div>
+        <div class="row-wrap">
+          <button type="button" class="btn primary" style="flex:1;" id="btnDoStaffReset">Verify &amp; Reset</button>
+          <a class="btn wa hidden" id="btnShareResetStaffWa" target="_blank" href="#">Share WA</a>
+        </div>
+        <div id="recStaffResult" class="sub" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="appShell" class="hidden">
+    <header class="topbar no-print">
+      <div class="brand-left">
+        <div class="bf-logo">BF</div>
+        <div style="min-width:0;">
+          <div class="brand-title" id="hdrGymName">BROTHERS FITNESS</div>
+          <div class="brand-sub" id="hdrTabName">Dashboard</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="role-badge" id="hdrRoleBadge">ADMIN</span>
+        <button type="button" class="icon-btn" id="btnLogout" title="Logout" aria-label="Logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+    <main class="main-wrap" id="tabContent"></main>
+    <nav class="bottom-nav no-print" id="bottomNav"></nav>
+  </div>
+
+  <!-- MEMBER PROFILE MODAL -->
+  <div id="memberModal" class="modal-bg hidden">
+    <div class="modal-card" id="memberModalBody"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'bf_suite_v32';
+
+      var ICONS = {
+        dashboard: '<svg viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>',
+        members: '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+        billing: '<svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>',
+        attendance: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>',
+        diet: '<svg viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+        workout: '<svg viewBox="0 0 24 24"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/></svg>',
+        progress: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>',
+        expenses: '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+        reports: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>',
+        settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.42 1.15H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+      };
+
+      var ESSL_SQL = "create table if not exists public.essl_punches (\n" +
+        "  id bigserial primary key,\n" +
+        "  gym_id text not null default 'brothers-fitness-main',\n" +
+        "  bio_id text not null,\n" +
+        "  punched_at timestamptz not null,\n" +
+        "  device_ip text,\n" +
+        "  created_at timestamptz default now(),\n" +
+        "  unique (gym_id, bio_id, punched_at)\n" +
+        ");";
+
+      var DEFAULT_WORKOUTS = {
+        Chest: [
+          'Barbell Bench Press', 'Incline Barbell Bench Press', 'Decline Barbell Bench Press',
+          'Flat Dumbbell Press', 'Incline Dumbbell Press', 'Decline Dumbbell Press',
+          'Dumbbell Flyes', 'Incline Dumbbell Flyes', 'Decline Dumbbell Flyes',
+          'Cable Crossover (High to Low)', 'Low-to-High Cable Flyes', 'Mid-Cable Chest Fly',
+          'Pec Deck Machine Fly', 'Seated Chest Press Machine', 'Incline Chest Press Machine',
+          'Decline Chest Press Machine', 'Smith Machine Flat Press', 'Smith Machine Incline Press',
+          'Chest Dips', 'Weighted Chest Dips', 'Standard Push-Ups', 'Incline Push-Ups',
+          'Decline Push-Ups', 'Diamond Push-Ups', 'Wide-Grip Push-Ups', 'Archer Push-Ups',
+          'Landmine Chest Press', 'Dumbbell Pullover', 'Svend Press', 'Floor Dumbbell Press',
+          'Single-Arm Cable Press', 'Deficit Push-Ups'
+        ],
+        Back: [
+          'Conventional Deadlift', 'Sumo Deadlift', 'Deficit Deadlift',
+          'Wide-Grip Lat Pulldown', 'Close-Grip Lat Pulldown', 'Reverse-Grip Lat Pulldown',
+          'Neutral-Grip Lat Pulldown', 'Single-Arm Cable Pulldown', 'Barbell Bent-Over Row',
+          'Pendlay Row', 'Underhand Barbell Row', 'Seated Cable Row (Close Grip)',
+          'Seated Cable Row (Wide Grip)', 'Single-Arm Dumbbell Row', 'Chest-Supported Dumbbell Row',
+          'T-Bar Row', 'Landmine Row', 'Pull-Ups', 'Chin-Ups', 'Neutral-Grip Pull-Ups',
+          'Assisted Pull-Up Machine', 'Straight-Arm Cable Pulldown', 'Rack Pulls',
+          "Meadow's Row", 'Dumbbell Seal Row', 'Inverted Row', 'Back Hyperextensions',
+          'Good Mornings', 'Barbell Shrugs', 'Dumbbell Shrugs', 'Kroc Row', 'Machine High Row'
+        ],
+        Shoulders: [
+          'Standing Barbell Overhead Press', 'Seated Barbell Overhead Press', 'Seated Dumbbell Shoulder Press',
+          'Standing Dumbbell Overhead Press', 'Arnold Press', 'Dumbbell Lateral Raises',
+          'Cable Lateral Raises', 'Machine Lateral Raises', 'Leaning Dumbbell Lateral Raise',
+          'Egyptian Lateral Raise', 'Dumbbell Front Raises', 'Plate Front Raises',
+          'Cable Front Raises', 'Barbell Front Raises', 'Upright Row (Barbell)',
+          'Upright Row (EZ-Bar)', 'Cable Face Pulls', 'Bent-Over Dumbbell Rear Delt Fly',
+          'Reverse Pec Deck Fly', 'Cable Rear Delt Crossover', 'Smith Machine Overhead Press',
+          'Landmine Shoulder Press', 'Dumbbell Y-Raise', 'Cuban Press', 'Lu Raises',
+          'Bradford Press', 'Seated Overhead Machine Press', 'Bus Driver Plate Twist', 'Z-Press'
+        ],
+        Biceps: [
+          'Standing Barbell Curl', 'EZ-Bar Curl', 'Alternating Dumbbell Curl',
+          'Seated Dumbbell Curl', 'Incline Dumbbell Curl', 'Dumbbell Hammer Curl',
+          'Cross-Body Hammer Curl', 'Rope Cable Hammer Curl', 'Preacher Curl (EZ-Bar)',
+          'Machine Preacher Curl', 'Single-Arm Dumbbell Preacher Curl', 'Concentration Curl',
+          'Spider Curl', 'High Cable Double Bicep Curl', 'Standing Cable Straight-Bar Curl',
+          'Reverse Barbell Curl', 'Reverse EZ-Bar Curl', 'Zottman Curl', 'Drag Curl',
+          'Waiter Curl', '21s Barbell Curl', 'Chin-Ups (Bicep Focus)',
+          'Bayesian Cable Curl', 'Strict Wall Curl', 'Kettlebell Hammer Curl', 'Resistance Band Curl'
+        ],
+        Triceps: [
+          'Cable Rope Tricep Pushdown', 'Straight-Bar Cable Pushdown', 'V-Bar Cable Pushdown',
+          'Reverse-Grip Cable Pushdown', 'EZ-Bar Skull Crushers', 'Dumbbell Skull Crushers',
+          'Overhead Dumbbell Extension (Two-Hand)', 'Single-Arm Overhead Dumbbell Extension',
+          'Overhead Cable Rope Extension', 'Katana Cable Extension', 'Tricep Dips (Bench)',
+          'Parallel Bar Tricep Dips', 'Weighted Tricep Dips', 'Close-Grip Barbell Bench Press',
+          'Close-Grip Push-Ups', 'Diamond Push-Ups', 'Dumbbell Tricep Kickbacks',
+          'Cable Tricep Kickbacks', 'Tate Press', 'JM Press', 'Machine Tricep Dip',
+          'Machine Tricep Extension', 'Single-Arm Cable Pushdown', 'PJR Pullover',
+          'Cross-Body Cable Tricep Extension', 'Resistance Band Pushdown'
+        ],
+        Forearms: [
+          'Barbell Wrist Curls (Palms Up)', 'Dumbbell Wrist Curls', 'Behind-the-Back Barbell Wrist Curls',
+          'Reverse Barbell Wrist Curls', 'Reverse Dumbbell Wrist Curls', 'Reverse EZ-Bar Curl',
+          'Hammer Curls', "Farmer's Walk (Heavy Dumbbells)", 'Dead Hangs (Pull-Up Bar)',
+          'Towel Dead Hangs', 'Single-Arm Dead Hang', 'Plate Pinch Hold', 'Wrist Roller',
+          'Cable Wrist Flexion', 'Cable Wrist Extension', 'Zottman Curl',
+          'Fat-Grip Dumbbell Hold', 'Hand Gripper Squeezes', 'Suitcase Carry',
+          'Finger Curls (Barbell)', 'Pronation/Supination Dumbbell Twist', 'Thor Hammer Lever',
+          'Weighted Plate Flips', 'Trap Bar Carry', 'Rope Climb (Towel)'
+        ],
+        Legs: [
+          'Barbell Back Squat', 'Barbell Front Squat', 'Goblet Squat', 'Hack Squat Machine',
+          'Leg Press (Standard)', 'Leg Press (High & Wide)', 'Single-Leg Press',
+          'Romanian Deadlift (Barbell)', 'Dumbbell Romanian Deadlift', 'Stiff-Legged Deadlift',
+          'Single-Leg Romanian Deadlift', 'Leg Extension Machine', 'Single-Leg Extension',
+          'Lying Leg Curl Machine', 'Seated Leg Curl Machine', 'Standing Single-Leg Curl',
+          'Walking Dumbbell Lunges', 'Reverse Lunges', 'Forward Lunges',
+          'Bulgarian Split Squat', 'Step-Ups (Dumbbell)', 'Hip Thrust (Barbell)',
+          'Glute Bridge', 'Sumo Squat (Dumbbell)', 'Smith Machine Squat',
+          'Sissy Squat', 'Pendulum Squat', 'Nordic Hamstring Curl', 'Adductor Machine',
+          'Abductor Machine', 'Standing Calf Raises', 'Seated Calf Raises',
+          'Leg Press Calf Raises', 'Donkey Calf Raises', 'Wall Sit'
+        ],
+        'Core / Abs': [
+          'Standard Forearm Plank', 'High Plank', 'Side Plank (Left/Right)',
+          'RKC Plank', 'Hanging Leg Raises', 'Hanging Knee Raises', 'Toes-to-Bar',
+          "Captain's Chair Leg Raises", 'Cable Crunch', 'Weighted Sit-Ups',
+          'Decline Sit-Ups', 'Russian Twists', 'Bicycle Crunches', 'Ab Wheel Rollout',
+          'Mountain Climbers', 'Flutter Kicks', 'Scissor Kicks', 'Reverse Crunches',
+          'Decline Bench Crunches', 'Woodchoppers (Cable High-to-Low)', 'Low-to-High Cable Woodchop',
+          'Pallof Press', 'Dead Bug', 'Bird-Dog', 'Hollow Body Hold', 'V-Ups',
+          'L-Sit Hold', 'Dragon Flag', 'Suitcase March', 'Toe Touches', 'Windshield Wipers'
+        ],
+        'Cardio & HIIT': [
+          'Treadmill Brisk Walk', 'Treadmill Incline Walk (12-3-30)', 'Treadmill Jogging',
+          'Treadmill Sprint Intervals', 'Stationary Cycling', 'Spin Bike HIIT',
+          'Elliptical Cross-Trainer', 'Rowing Machine (Steady)', 'Rowing Machine Sprints',
+          'Stair Climber / StairMaster', 'Jump Rope (Basic)', 'Jump Rope Double-Unders',
+          'Jumping Jacks', 'Burpees', 'Half Burpees', 'High Knees', 'Butt Kicks',
+          'Battle Ropes Waves', 'Battle Ropes Slams', 'Box Jumps', 'Kettlebell Swings',
+          'Mountain Climbers HIIT', 'Sled Push / Prowler', 'Sled Pull',
+          'Shadow Boxing', 'Heavy Bag Rounds', 'Assault Air Bike Sprints', 'SkiErg',
+          'Shuttle Runs', 'Skater Jumps', 'Bear Crawl'
+        ],
+        'Full Body & Functional': [
+          'Barbell Clean & Press', 'Power Clean', 'Dumbbell Thrusters', 'Barbell Thrusters',
+          'Turkish Get-Up', 'Kettlebell Clean & Jerk', 'Kettlebell Snatch',
+          'Dumbbell Devil Press', 'Man Makers', 'Wall Ball Shots', 'Medicine Ball Slams',
+          'Sandbag Over-Shoulder', 'Tire Flip', 'Sledgehammer Slams', 'Trap Bar Deadlift',
+          'Overhead Carry (DB/KB)', 'Renegade Rows', 'Push-Up to T-Rotation',
+          'Squat Jump to Lunges', 'Inchworm Walkout', 'Spiderman Push-Ups',
+          'Kettlebell Goblet Squat to Press', 'Dumbbell Romanian Deadlift to Row',
+          'Farmers Walk to Shrugs', 'Single-Arm DB Snatch', 'Broad Jumps'
+        ]
+      };
+
+      var SPLITS = {
+        arnold: { title: 'Arnold Split', items: ['Chest: Barbell Bench Press', 'Chest: Incline Dumbbell Press', 'Back: Wide-Grip Lat Pulldown', 'Back: Barbell Bent-Over Row', 'Shoulders: Standing Barbell Overhead Press', 'Biceps: Standing Barbell Curl', 'Triceps: Cable Rope Tricep Pushdown', 'Legs: Barbell Back Squat'] },
+        ppl: { title: 'Push / Pull / Legs', items: ['Chest: Barbell Bench Press', 'Shoulders: Dumbbell Lateral Raises', 'Triceps: Cable Rope Tricep Pushdown', 'Back: Conventional Deadlift', 'Back: Seated Cable Row (Close Grip)', 'Biceps: Dumbbell Hammer Curl', 'Legs: Barbell Back Squat', 'Legs: Leg Press (Standard)'] },
+        upperLower: { title: 'Upper / Lower', items: ['Chest: Flat Dumbbell Press', 'Back: Barbell Bent-Over Row', 'Shoulders: Arnold Press', 'Biceps: EZ-Bar Curl', 'Triceps: EZ-Bar Skull Crushers', 'Legs: Barbell Back Squat', 'Legs: Romanian Deadlift (Barbell)', 'Legs: Standing Calf Raises'] },
+        bro: { title: 'Bro Split', items: ['Chest: Barbell Bench Press', 'Chest: Pec Deck Machine Fly', 'Back: Wide-Grip Lat Pulldown', 'Shoulders: Dumbbell Lateral Raises', 'Biceps: Alternating Dumbbell Curl', 'Triceps: Overhead Cable Rope Extension', 'Legs: Hack Squat Machine', 'Core / Abs: Hanging Leg Raises'] },
+        fullBody: { title: 'Full Body HIIT', items: ['Full Body & Functional: Dumbbell Thrusters', 'Legs: Goblet Squat', 'Chest: Standard Push-Ups', 'Back: Single-Arm Dumbbell Row', 'Shoulders: Seated Dumbbell Shoulder Press', 'Core / Abs: Standard Forearm Plank', 'Cardio & HIIT: Kettlebell Swings', 'Cardio & HIIT: Burpees'] }
+      };
+
+      function todayYMD() {
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function parseNoon(ymd) {
+        var p = String(ymd || todayYMD()).split('-').map(Number);
+        return new Date(p[0] || 2026, (p[1] || 1) - 1, p[2] || 1, 12, 0, 0);
+      }
+      function fmtYMD(dt) {
+        return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      }
+      function addDays(dt, n) { var c = new Date(dt); c.setDate(c.getDate() + n); return c; }
+      function addMonthsClamped(dt, m) {
+        var y = dt.getFullYear(), mo = dt.getMonth() + m, d = dt.getDate();
+        var last = new Date(y, mo + 1, 0).getDate();
+        return new Date(y, mo, Math.min(d, last), 12, 0, 0);
+      }
+      function computeCycle(joinStr, plan) {
+        var j = parseNoon(joinStr);
+        var r = Number(plan.months || 0) > 0
+          ? addMonthsClamped(j, Number(plan.months))
+          : addDays(j, Math.max(1, Number(plan.days || 1)));
+        return { join: fmtYMD(j), expiry: fmtYMD(addDays(r, -1)), renewal: fmtYMD(r) };
+      }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function onlyDigits(s) { return String(s || '').replace(/\D/g, ''); }
+      function waUrl(phone, text) {
+        var d = onlyDigits(phone);
+        var num = d.length === 10 ? '91' + d : d;
+        return 'https://wa.me/' + (num ? num + '?text=' : '?text=') + encodeURIComponent(text);
+      }
+      function copyTextSafe(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); toast('Copied to clipboard'); }
+        catch (e) { toast('Copy failed'); }
+        ta.remove();
+      }
+
+      function mergeWorkouts(existing) {
+        var out = {};
+        Object.keys(DEFAULT_WORKOUTS).forEach(function (cat) {
+          var seen = {};
+          var merged = [];
+          (DEFAULT_WORKOUTS[cat] || []).concat((existing && existing[cat]) || []).forEach(function (item) {
+            var k = String(item || '').trim().toLowerCase();
+            if (k && !seen[k]) { seen[k] = true; merged.push(String(item).trim()); }
+          });
+          out[cat] = merged;
+        });
+        if (existing && typeof existing === 'object') {
+          Object.keys(existing).forEach(function (cat) {
+            if (!out[cat] && Array.isArray(existing[cat])) out[cat] = existing[cat].slice();
+          });
+        }
+        return out;
+      }
+
+      function defaultDietSlots() {
+        return [
+          { id: 'morning', label: 'Morning', active: true, text: '2 Boiled Eggs + 1 Glass Milk + 1 Banana' },
+          { id: 'midMorning', label: 'Mid Morning', active: true, text: '10 Almonds + Green Tea' },
+          { id: 'lunch', label: 'Lunch', active: true, text: '2 Chapati / Rice + Chicken / Paneer + Dal + Salad' },
+          { id: 'evening', label: 'Evening Snacks', active: true, text: '1 Sweet Potato + Black Coffee / Buttermilk' },
+          { id: 'dinner', label: 'Night Dinner', active: true, text: '3 Egg Whites / Grilled Paneer + Veg Soup' }
+        ];
+      }
+
+      function freshState() {
+        return {
+          brand: {
+            gymName: 'BROTHERS FITNESS',
+            gymSubtitle: '',
+            gymAddress: 'Tiruvannamalai, Tamil Nadu',
+            gymPhone: '9944436352',
+            tagline: 'உங்கள் உடல்நலமே எங்கள் இலக்கு!',
+            defaultPtFee: 5000
+          },
+          dashboard: {
+            renewalAlertDays: 3,
+            showUpcomingCard: true,
+            showBirthdaysCard: true,
+            showKpiCards: true,
+            showBackupBanner: true
+          },
+          admin: { userId: 'admin@brothersfitness.in', pin: '1234', recoveryCode: 'BF-RESET-2026' },
+          portalUrl: (window.location && /^https?:/i.test(window.location.href)) ? window.location.href : '',
+          staff: [{ id: 's1', name: 'Front Desk Staff', phone: '', userId: 'staff@brothersfitness.in', pin: '5678' }],
+          plans: [
+            { id: '1m', name: 'Monthly', months: 1, days: 30, fee: 1600 },
+            { id: '3m', name: 'Quarterly (3 Months)', months: 3, days: 90, fee: 3999 },
+            { id: '6m', name: 'Half Yearly (6 Months)', months: 6, days: 180, fee: 6999 },
+            { id: '12m', name: 'Annually (12 Months)', months: 12, days: 365, fee: 11999 },
+            { id: 'guest', name: 'Guest Pass (1 Day)', months: 0, days: 1, fee: 150 }
+          ],
+          upis: [
+            { id: 'u1', label: 'Primary SBI', vpa: 'prathapsimbu-1@oksbi', primary: true },
+            { id: 'u2', label: 'Srijathaman SBI', vpa: 'srijathaman9894@oksbi', primary: false },
+            { id: 'u3', label: 'Ambiga SBI', vpa: 'ambiga0310-2@oksbi', primary: false },
+            { id: 'u4', label: 'Prathap HDFC', vpa: 'prathapsimbu-1@okhdfcbank', primary: false }
+          ],
+          templates: {
+            welcomeInvoice: 'Welcome to {gym}! 💪\nHi {name} (Admission No: {admission}, ID: {id}),\nInvoice: {inv}\nPlan: {plan} | Batch: {batch}\nStart: {start} | Expiry: {expiry}\nPaid: Rs.{paid} | Balance: Rs.{balance} ({upi})\n{tagline} Contact: {phone}',
+            renewalInvoice: '*{gym} - Renewal Receipt*\nInvoice: {inv}\nAdmission No: {admission} | Member: {name} ({id})\nPlan: {plan} | Batch: {batch}\nCycle: {start} to {expiry}\nPaid: Rs.{paid} | Balance: Rs.{balance} ({upi})\n{tagline} Contact: {phone}',
+            invoice: '*{gym} - Payment Receipt*\nInvoice: {inv}\nAdmission No: {admission} | Member: {name} ({id})\nPlan: {plan}\nCycle: {start} to {expiry}\nPaid: Rs.{paid} | Balance: Rs.{balance} ({upi})\n{tagline}',
+            expiry: 'Hi {name}, your {gym} membership ({plan}) expires on *{expiry}* ({daysLeft}). Please renew to continue uninterrupted workouts. {tagline}',
+            absent: 'Hi {name}, we missed you at {gym} for the past few days! Consistency is key. See you soon!',
+            birthday: 'Happy Birthday {name}! Wishing you great health, strength, and happiness from the entire {gym} team!',
+            holiday: '{gym} Notice: நாளை ({date}) ஜிம் லீவ் / Holiday. Next working day: {nextDay}. {tagline}',
+            rules: '{gym} Rules Update: {note} Please follow all gym guidelines. {tagline}',
+            festival: '{festival} Wishes from {gym}! 🎉 {note} {tagline}'
+          },
+          supabase: { url: '', anonKey: '', gymId: 'brothers-fitness-main', autoSync: false },
+          essl: { enabled: false, model: '', ip: '192.168.1.201', port: 4370, commKey: '0', autoBlockExpired: true, lastSyncAt: '' },
+          workouts: mergeWorkouts({}),
+          dietSlots: defaultDietSlots(),
+          members: [],
+          bills: [],
+          attendance: [],
+          progress: [],
+          expenses: [],
+          seqMember: 1,
+          seqGuest: 1,
+          seqInv: 1,
+          lastBackupAt: ''
+        };
+      }
+
+      function deepMergeState(parsed) {
+        var base = freshState();
+        if (!parsed || typeof parsed !== 'object') return base;
+        var out = Object.assign({}, base, parsed);
+        out.brand = Object.assign({}, base.brand, parsed.brand || {});
+        out.dashboard = Object.assign({}, base.dashboard, parsed.dashboard || {});
+        out.admin = Object.assign({}, base.admin, parsed.admin || {});
+        out.templates = Object.assign({}, base.templates, parsed.templates || {});
+        out.supabase = Object.assign({}, base.supabase, parsed.supabase || {});
+        out.essl = Object.assign({}, base.essl, parsed.essl || {});
+        out.workouts = mergeWorkouts(parsed.workouts);
+        out.dietSlots = Array.isArray(parsed.dietSlots) && parsed.dietSlots.length ? parsed.dietSlots : defaultDietSlots();
+        out.staff = Array.isArray(parsed.staff) && parsed.staff.length ? parsed.staff : base.staff;
+        out.plans = Array.isArray(parsed.plans) && parsed.plans.length ? parsed.plans : base.plans;
+        out.upis = Array.isArray(parsed.upis) && parsed.upis.length ? parsed.upis : base.upis;
+        out.members = Array.isArray(parsed.members) ? parsed.members : [];
+        out.bills = Array.isArray(parsed.bills) ? parsed.bills : [];
+        out.attendance = Array.isArray(parsed.attendance) ? parsed.attendance : [];
+        out.progress = Array.isArray(parsed.progress) ? parsed.progress : [];
+        out.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+        return out;
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return deepMergeState(JSON.parse(raw));
+        } catch (e) {}
+        return freshState();
+      }
+
+      var state = loadState();
+      var session = null;
+      var activeTab = 'dashboard';
+      var billFlow = 'new';
+      var receiptType = 'online';
+      var waSendMode = 'auto';
+      var pdfReadyForSend = false;
+      var pendingDraftBill = null;
+      var isSavingBill = false;
+      var lastInvoice = null;
+      var workoutCat = 'Chest';
+      var workoutSearch = '';
+      var pickedWorkouts = {};
+      var memSearch = '';
+      var openMemberId = null;
+      var esslAlerts = [];
+      var reminderSentMap = {};
+
+      // Broadcast state
+      var bcastType = 'holiday';
+      var bcastBatch = 'ALL';
+      var bcastStatus = 'ALL';
+      var bcastDate = fmtYMD(addDays(parseNoon(todayYMD()), 1));
+      var bcastNextDay = fmtYMD(addDays(parseNoon(todayYMD()), 2));
+      var bcastFestival = 'Happy New Year / Happy Pongal';
+      var bcastNote = 'நாளை ஜிம் லீவ். கவனமாக இருக்கவும்.';
+      var bcastSentMap = {};
+      var dietPhoneVal = '';
+
+      function saveState(skipCloud) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (!skipCloud && state.supabase && state.supabase.autoSync) pushCloudState();
+      }
+      function toast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(window._t);
+        window._t = setTimeout(function () { el.classList.add('hidden'); }, 2400);
+      }
+      function fillTemplate(tpl, data) {
+        return String(tpl || '').replace(/\{(\w+)\}/g, function (_, k) { return data[k] != null ? data[k] : ''; });
+      }
+
+      function downloadJsonBackup() {
+        state.lastBackupAt = new Date().toISOString();
+        saveState(true);
+        var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'brothers-fitness-backup-' + todayYMD() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast('JSON backup downloaded');
+        if (activeTab === 'dashboard') renderDashboard(document.getElementById('tabContent'));
+      }
+
+      function needsBackupReminder() {
+        if (state.supabase && state.supabase.autoSync) return false;
+        if (!state.lastBackupAt) return true;
+        return (Date.now() - new Date(state.lastBackupAt).getTime()) / 86400000 >= 7;
+      }
+
+      async function pushCloudState() {
+        var sb = state.supabase || {};
+        if (!sb.url || !sb.anonKey) return;
+        try {
+          var endpoint = sb.url.replace(/\/+$/, '') + '/rest/v1/gym_state?on_conflict=gym_id';
+          var res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': sb.anonKey,
+              'Authorization': 'Bearer ' + sb.anonKey,
+              'Prefer': 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify([{ gym_id: sb.gymId || 'brothers-fitness-main', payload: state, updated_at: new Date().toISOString() }])
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          toast('Cloud synced');
+        } catch (e) { toast('Cloud sync failed'); }
+      }
+
+      async function pullCloudState() {
+        var sb = state.supabase || {};
+        if (!sb.url || !sb.anonKey) return toast('Enter Supabase URL & Key');
+        try {
+          var endpoint = sb.url.replace(/\/+$/, '') + '/rest/v1/gym_state?gym_id=eq.' + encodeURIComponent(sb.gymId || 'brothers-fitness-main') + '&select=payload';
+          var res = await fetch(endpoint, { headers: { 'apikey': sb.anonKey, 'Authorization': 'Bearer ' + sb.anonKey } });
+          var rows = await res.json();
+          if (rows && rows[0] && rows[0].payload) {
+            state = deepMergeState(rows[0].payload);
+            saveState(true); syncBrandHeader(); renderTab(); toast('Pulled from Cloud');
+          } else toast('No cloud backup found');
+        } catch (e) { toast('Cloud pull failed'); }
+      }
+
+      function syncBrandHeader() {
+        var name = (state.brand && state.brand.gymName) || 'BROTHERS FITNESS';
+        var el1 = document.getElementById('loginGymName');
+        var el2 = document.getElementById('hdrGymName');
+        if (el1) el1.textContent = name;
+        if (el2) el2.textContent = name;
+        document.title = name + ' — Gym & Billing Suite (v40)';
+      }
+
+      function accessStatus(m) {
+        if (m.frozen) return 'Grace';
+        if (!m.expiry) return 'Active';
+        var today = todayYMD();
+        if (m.expiry >= today) return 'Active';
+        var diff = (parseNoon(today) - parseNoon(m.expiry)) / 86400000;
+        return diff <= 2 ? 'Grace' : 'Blocked';
+      }
+
+      function doLogin() {
+        try {
+          var idEl = document.getElementById('loginId');
+          var pwEl = document.getElementById('loginPw');
+          var errEl = document.getElementById('loginErr');
+          var id = (idEl ? idEl.value : '').trim();
+          var pw = (pwEl ? pwEl.value : '').trim();
+          if (errEl) errEl.textContent = '';
+
+          if (id === state.admin.userId && pw === state.admin.pin) {
+            session = { role: 'admin', id: id };
+          } else {
+            var st = (state.staff || []).find(function (s) { return s.userId === id && s.pin === pw; });
+            if (!st) {
+              if (errEl) errEl.textContent = 'Invalid User ID or PIN';
+              return toast('Invalid User ID or PIN');
+            }
+            session = { role: 'staff', id: st.userId };
+          }
+
+          document.getElementById('loginView').classList.add('hidden');
+          document.getElementById('appShell').classList.remove('hidden');
+          var rb = document.getElementById('hdrRoleBadge');
+          if (rb) {
+            rb.textContent = session.role.toUpperCase();
+            rb.classList.toggle('staff', session.role === 'staff');
+          }
+          syncBrandHeader();
+          activeTab = 'dashboard';
+          renderNav();
+          renderTab();
+        } catch (err) {
+          toast('Login error: ' + (err && err.message ? err.message : 'Unknown'));
+        }
+      }
+
+      // Direct login button + Enter key listeners for instant mobile/desktop reliability
+      var btnLoginDirect = document.getElementById('btnLogin');
+      if (btnLoginDirect) btnLoginDirect.addEventListener('click', doLogin);
+      ['loginId', 'loginPw'].forEach(function (eid) {
+        var el = document.getElementById(eid);
+        if (el) el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); doLogin(); } });
+      });
+
+      function renderNav() {
+        var items = [
+          ['dashboard', 'Dashboard'], ['members', 'Members'], ['billing', 'Billing'],
+          ['attendance', 'Attendance'], ['diet', 'Diet'], ['workout', 'Workout'],
+          ['progress', 'Progress'], ['expenses', 'Expenses'], ['reports', 'Reports']
+        ];
+        if (session && session.role === 'admin') items.push(['settings', 'Settings']);
+        document.getElementById('bottomNav').innerHTML = items.map(function (it) {
+          return '<button type="button" class="nav-item ' + (activeTab === it[0] ? 'active' : '') + '" data-tab="' + it[0] + '">' +
+            ICONS[it[0]] + '<span>' + it[1] + '</span></button>';
+        }).join('');
+        var labelObj = items.find(function (x) { return x[0] === activeTab; });
+        document.getElementById('hdrTabName').textContent = labelObj ? labelObj[1] : 'Dashboard';
+      }
+
+      function renderTab() {
+        var box = document.getElementById('tabContent');
+        if (!box) return;
+        syncBrandHeader();
+        if (activeTab === 'dashboard') return renderDashboard(box);
+        if (activeTab === 'members') return renderMembers(box);
+        if (activeTab === 'billing') return renderBilling(box);
+        if (activeTab === 'attendance') return renderAttendance(box);
+        if (activeTab === 'diet') return renderDiet(box);
+        if (activeTab === 'workout') return renderWorkout(box);
+        if (activeTab === 'progress') return renderProgress(box);
+        if (activeTab === 'expenses') return renderExpenses(box);
+        if (activeTab === 'reports') return renderReports(box);
+        if (activeTab === 'settings' && session && session.role === 'admin') return renderSettings(box);
+      }
+
+      /* 1. DASHBOARD */
+      function renderDashboard(box) {
+        var cash = 0, upi = 0, due = 0;
+        state.bills.forEach(function (b) {
+          if (b.mode === 'CASH') cash += Number(b.paid || 0);
+          else upi += Number(b.paid || 0);
+          due += Number(b.due || 0);
+        });
+        var today = todayYMD();
+        var todayNoon = parseNoon(today);
+        var ds = state.dashboard || {};
+        var alertDays = Math.max(1, Number(ds.renewalAlertDays || 3));
+        var showUpcoming = ds.showUpcomingCard !== false;
+        var showBirthdays = ds.showBirthdaysCard !== false;
+        var showKpis = ds.showKpiCards !== false;
+        var showBackup = ds.showBackupBanner !== false;
+
+        var upcoming = state.members.filter(function (m) {
+          if (m.frozen || !m.expiry) return false;
+          var diff = Math.round((parseNoon(m.expiry) - todayNoon) / 86400000);
+          return diff >= 0 && diff <= alertDays;
+        }).map(function (m) {
+          return { member: m, daysLeft: Math.round((parseNoon(m.expiry) - todayNoon) / 86400000) };
+        }).sort(function (a, b) { return a.daysLeft - b.daysLeft; });
+
+        var mmdd = today.slice(5);
+        var bdays = state.members.filter(function (m) { return (m.dob || '').slice(5) === mmdd; });
+        var reminderHtml = '';
+        if (showBackup && needsBackupReminder()) {
+          var lastTxt = state.lastBackupAt ? ('Last backup: ' + state.lastBackupAt.slice(0, 10)) : 'No backup downloaded yet';
+          reminderHtml =
+            '<div class="alert-amber">' +
+              '<div><b>Auto-Backup Reminder:</b> Supabase Auto-Sync is OFF. ' + esc(lastTxt) + '. Download a safe JSON copy now.</div>' +
+              '<button type="button" class="btn primary sm" id="btnBackupNowDash">Backup Now (JSON)</button>' +
+            '</div>';
+        }
+
+        var kpiHtml = showKpis
+          ? '<div class="kpi-grid">' +
+              '<div class="kpi-card"><div class="kpi-label">Active Members</div><div class="kpi-val">' + state.members.length + '</div></div>' +
+              '<div class="kpi-card"><div class="kpi-label">Cash Collected</div><div class="kpi-val">₹' + cash.toLocaleString('en-IN') + '</div></div>' +
+              '<div class="kpi-card"><div class="kpi-label">GPay / UPI</div><div class="kpi-val orange">₹' + upi.toLocaleString('en-IN') + '</div></div>' +
+              '<div class="kpi-card"><div class="kpi-label">Pending Due</div><div class="kpi-val">₹' + due.toLocaleString('en-IN') + '</div></div>' +
+            '</div>'
+          : '';
+
+        var upcomingHtml = showUpcoming
+          ? '<div class="card">' +
+              '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+                '<h3 style="margin:0;">Upcoming Renewals (Next ' + alertDays + ' Days) — ' + upcoming.length + '</h3>' +
+                (session && session.role === 'admin' ? '<button type="button" class="btn sm" data-tab="settings">Change Days</button>' : '') +
+              '</div>' +
+              (upcoming.length ? upcoming.map(function (it) {
+                var m = it.member, d = it.daysLeft;
+                var badgeCls = d === 0 ? 'blocked' : (d <= 2 ? 'grace' : 'active');
+                var label = d === 0 ? 'Today' : (d === 1 ? '1 Day Left' : (d + ' Days Left'));
+                var isSent = !!reminderSentMap[m.id];
+                return '<div class="row-wrap" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">' +
+                  '<div><b>' + esc(m.name) + '</b> <span class="sub">(' + esc(m.id) + ' • ' + esc(m.planName || 'Plan') + ' • Exp: ' + esc(m.expiry) + ')</span> ' +
+                    '<span class="badge ' + badgeCls + '">' + label + '</span> ' +
+                    (isSent ? '<span class="badge active">Sent</span>' : '<span class="badge">Pending</span>') +
+                  '</div>' +
+                  '<button type="button" class="btn wa sm" data-remindwa="' + esc(m.id) + '|' + d + '">Send Reminder WA</button>' +
+                '</div>';
+              }).join('') : '<div class="sub">No renewals expiring in the next ' + alertDays + ' days.</div>') +
+            '</div>'
+          : '';
+
+        var bdaysHtml = showBirthdays
+          ? '<div class="card"><h3>Today\'s Birthdays</h3>' +
+              (bdays.length ? bdays.map(function (m) {
+                var msg = fillTemplate(state.templates.birthday, { name: m.name, gym: state.brand.gymName, tagline: state.brand.tagline || '' });
+                return '<div class="row-wrap" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">' +
+                  '<span><b>' + esc(m.name) + '</b> <span class="sub">(' + esc(m.id) + ')</span></span>' +
+                  '<a class="btn wa sm" target="_blank" href="' + waUrl(m.phone, msg) + '">Send Wish</a></div>';
+              }).join('') : '<div class="sub">No birthdays today.</div>') +
+            '</div>'
+          : '';
+
+        box.innerHTML = '<h2 class="page-title">Dashboard</h2>' + reminderHtml + kpiHtml + upcomingHtml + bdaysHtml;
+      }
+
+      /* 2. MEMBERS + WHATSAPP BROADCAST */
+      function buildBroadcastMessage(member) {
+        var b = state.brand || {}, t = state.templates || {};
+        var data = {
+          gym: b.gymName || 'BROTHERS FITNESS', tagline: b.tagline || '', phone: b.gymPhone || '',
+          name: member ? member.name : 'Member', id: member ? member.id : '',
+          date: bcastDate, nextDay: bcastNextDay, festival: bcastFestival, note: bcastNote
+        };
+        if (bcastType === 'holiday') return fillTemplate(t.holiday, data);
+        if (bcastType === 'rules') return fillTemplate(t.rules, data);
+        if (bcastType === 'festival') return fillTemplate(t.festival, data);
+        return (b.gymName || 'BROTHERS FITNESS') + ': ' + bcastNote + (b.tagline ? '\n' + b.tagline : '');
+      }
+
+      function getBroadcastTargets() {
+        return state.members.filter(function (m) {
+          if (!m.phone) return false;
+          if (bcastBatch !== 'ALL' && (m.batch || 'Morning') !== bcastBatch) return false;
+          if (bcastStatus !== 'ALL' && accessStatus(m) !== bcastStatus) return false;
+          return true;
+        });
+      }
+
+      function renderMembers(box) {
+        var q = memSearch.toLowerCase();
+        var list = state.members.filter(function (m) {
+          return !q || (m.name || '').toLowerCase().includes(q) || (m.id || '').toLowerCase().includes(q) || (m.phone || '').includes(q);
+        });
+        var targets = getBroadcastTargets();
+        var sampleMsg = buildBroadcastMessage(targets[0] || { name: 'Member', id: 'BF-0001' });
+
+        box.innerHTML =
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+            '<h2 class="page-title" style="margin:0;">Members</h2>' +
+            '<div class="row-wrap"><input id="memSearchInp" placeholder="Search name, ID, phone..." value="' + esc(memSearch) + '" style="width:180px;" /><button type="button" class="btn primary sm" id="btnGoNewBill">+ New Member</button></div>' +
+          '</div>' +
+          '<div class="card"><div class="table-wrap"><table><thead><tr><th>Member</th><th>Adm No</th><th>Plan</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+            (list.length ? list.map(function (m) {
+              var st = accessStatus(m);
+              return '<tr>' +
+                '<td><b>' + esc(m.name) + '</b><div class="sub">' + esc(m.id) + ' • ' + esc(m.phone || '-') + '</div></td>' +
+                '<td>' + esc(m.admissionNo || m.id) + '</td><td>' + esc(m.planName || '-') + '</td>' +
+                '<td>' + esc(m.expiry || '-') + '</td>' +
+                '<td><span class="badge ' + st.toLowerCase() + '">' + st + '</span></td>' +
+                '<td><button type="button" class="btn sm" data-openmem="' + esc(m.id) + '">Profile</button></td>' +
+              '</tr>';
+            }).join('') : '<tr><td colspan="6" class="sub">No members found.</td></tr>') +
+          '</tbody></table></div></div>' +
+          '<div class="card">' +
+            '<h3>WhatsApp Broadcast / Info Center (Holiday, Rules, Festivals)</h3>' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              '<button type="button" class="btn sm ' + (bcastType === 'holiday' ? 'selected-pill' : '') + '" data-btype="holiday">Gym Leave / Holiday</button>' +
+              '<button type="button" class="btn sm ' + (bcastType === 'rules' ? 'selected-pill' : '') + '" data-btype="rules">New Rules Reminder</button>' +
+              '<button type="button" class="btn sm ' + (bcastType === 'festival' ? 'selected-pill' : '') + '" data-btype="festival">Festival Wishes</button>' +
+              '<button type="button" class="btn sm ' + (bcastType === 'custom' ? 'selected-pill' : '') + '" data-btype="custom">Custom Notice</button>' +
+            '</div>' +
+            '<div class="grid" style="margin-bottom:8px;">' +
+              '<div><label>Batch Filter</label><select id="bcBatch"><option value="ALL" ' + (bcastBatch === 'ALL' ? 'selected' : '') + '>All Batches</option><option ' + (bcastBatch === 'Morning' ? 'selected' : '') + '>Morning</option><option ' + (bcastBatch === 'Evening' ? 'selected' : '') + '>Evening</option><option ' + (bcastBatch === 'PT' ? 'selected' : '') + '>PT</option></select></div>' +
+              '<div><label>Status Filter</label><select id="bcStatus"><option value="ALL" ' + (bcastStatus === 'ALL' ? 'selected' : '') + '>All Status</option><option value="Active" ' + (bcastStatus === 'Active' ? 'selected' : '') + '>Active</option><option value="Grace" ' + (bcastStatus === 'Grace' ? 'selected' : '') + '>Grace</option><option value="Blocked" ' + (bcastStatus === 'Blocked' ? 'selected' : '') + '>Blocked</option></select></div>' +
+              '<div><label>Leave / Event Date</label><input type="date" id="bcDate" value="' + esc(bcastDate) + '" /></div>' +
+              '<div><label>Reopen / Next Day</label><input type="date" id="bcNextDay" value="' + esc(bcastNextDay) + '" /></div>' +
+              '<div><label>Festival Name</label><input id="bcFestival" value="' + esc(bcastFestival) + '" /></div>' +
+            '</div>' +
+            '<label>Broadcast Message (Tamil / English)</label>' +
+            '<textarea id="bcNote" rows="3" style="margin-bottom:8px;">' + esc(bcastNote) + '</textarea>' +
+            '<div class="sub" style="margin-bottom:8px;">Preview: <b>' + esc(sampleMsg) + '</b></div>' +
+            '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+              '<span class="sub">Matched Recipients: <b>' + targets.length + '</b></span>' +
+              '<button type="button" class="btn sm" id="btnCopyBroadcast">Copy Notice Text</button>' +
+            '</div>' +
+            '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Phone</th><th>Status</th><th>WhatsApp</th></tr></thead><tbody>' +
+              (targets.length ? targets.map(function (m) {
+                var sent = !!bcastSentMap[m.id];
+                return '<tr><td><b>' + esc(m.name) + '</b> <span class="sub">(' + esc(m.id) + ')</span></td><td>' + esc(m.phone) + '</td><td>' + (sent ? '<span class="badge active">Queued/Sent</span>' : '<span class="badge">Pending</span>') + '</td><td><button type="button" class="btn wa sm" data-bcsend="' + esc(m.id) + '">Send WA</button></td></tr>';
+              }).join('') : '<tr><td colspan="4" class="sub">No members match current filter.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>';
+      }
+
+      function openMemberModal(id) {
+        var m = state.members.find(function (x) { return x.id === id; });
+        if (!m) return;
+        openMemberId = id;
+        var bdayMsg = fillTemplate(state.templates.birthday, { name: m.name, gym: state.brand.gymName, tagline: state.brand.tagline || '' });
+        var expMsg = fillTemplate(state.templates.expiry, { name: m.name, gym: state.brand.gymName, plan: m.planName || '', expiry: m.expiry || '', daysLeft: '', tagline: state.brand.tagline || '' });
+        document.getElementById('memberModalBody').innerHTML =
+          '<div class="row-wrap" style="justify-content:space-between;margin-bottom:10px;">' +
+            '<h3 style="margin:0;">' + esc(m.id) + ' — ' + esc(m.name) + '</h3>' +
+            '<button type="button" class="btn sm" id="btnCloseMemModal">Close</button>' +
+          '</div>' +
+          '<div class="grid">' +
+            '<div><label>Name</label><input id="mmName" value="' + esc(m.name) + '" /></div>' +
+            '<div><label>Admission No</label><input id="mmAdm" value="' + esc(m.admissionNo || m.id) + '" /></div>' +
+            '<div><label>Mobile</label><input id="mmPhone" value="' + esc(m.phone || '') + '" /></div>' +
+            '<div><label>Date of Birth (DOB)</label><input type="date" id="mmDob" value="' + esc(m.dob || '') + '" /></div>' +
+            '<div><label>Biometric ID (eSSL)</label><input id="mmBio" value="' + esc(m.bioId || '') + '" /></div>' +
+            '<div><label>Batch</label><select id="mmBatch"><option ' + (m.batch === 'Morning' ? 'selected' : '') + '>Morning</option><option ' + (m.batch === 'Evening' ? 'selected' : '') + '>Evening</option><option ' + (m.batch === 'PT' ? 'selected' : '') + '>PT</option></select></div>' +
+            '<div><label>Expiry Date</label><input type="date" id="mmExp" value="' + esc(m.expiry || '') + '" /></div>' +
+          '</div>' +
+          '<div class="row-wrap" style="margin-top:12px;">' +
+            '<button type="button" class="btn primary sm" id="btnSaveMemModal">Save Changes</button>' +
+            '<button type="button" class="btn sm" id="btnToggleFreeze">' + (m.frozen ? 'Unfreeze' : 'Freeze') + '</button>' +
+            '<a class="btn wa sm" target="_blank" href="' + waUrl(m.phone, bdayMsg) + '">Birthday WA</a>' +
+            '<a class="btn wa sm" target="_blank" href="' + waUrl(m.phone, expMsg) + '">Expiry WA</a>' +
+            '<button type="button" class="btn danger sm" id="btnDelMem">Delete</button>' +
+          '</div>';
+        document.getElementById('memberModal').classList.remove('hidden');
+      }
+
+      /* 3. BILLING */
+      function formatAdmissionNo(seq) { return 'BF-' + String(seq).padStart(4, '0'); }
+
+      function renderBilling(box) {
+        var nextId = billFlow === 'guest' ? 'GST-' + String(state.seqGuest).padStart(2, '0') : 'BF-' + String(state.seqMember).padStart(2, '0');
+        var nextAdm = billFlow === 'guest' ? nextId : formatAdmissionNo(state.seqMember);
+        var primaryUpi = state.upis.find(function (u) { return u.primary; }) || state.upis[0] || { vpa: '' };
+        var defaultPlan = billFlow === 'guest' ? (state.plans.find(function (p) { return p.id === 'guest'; }) || state.plans[0]) : state.plans[0];
+
+        var renewLookup = billFlow === 'renewal'
+          ? '<div style="margin-bottom:10px;padding:10px;background:var(--card2);border-radius:10px;border:1px solid var(--border);"><label>Search Member (Mobile / ID / Name)</label><div class="row-wrap"><input id="renewQuery" placeholder="Enter 10-digit mobile or BF-01" style="flex:1;" /><button type="button" class="btn primary sm" id="btnFindRenew">Find</button></div></div>'
+          : '';
+
+        var extraFields = billFlow === 'new'
+          ? '<div><label>Admission No</label><input id="bAdm" value="' + esc(nextAdm) + '" /></div><div><label>Date of Birth</label><input type="date" id="bDob" /></div><div><label>Batch</label><select id="bBatch"><option>Morning</option><option>Evening</option><option>PT</option></select></div><div><label>PT Fee (₹)</label><input type="number" id="bPtFee" value="0" /></div><div><label>Extra Charges (₹)</label><input type="number" id="bExtra" value="0" /></div><div><label>Discount (₹)</label><input type="number" id="bDisc" value="0" /></div>'
+          : (billFlow === 'renewal'
+            ? '<div><label>Admission No</label><input id="bAdm" value="' + esc(nextAdm) + '" /></div><div><label>Batch</label><select id="bBatch"><option>Morning</option><option>Evening</option><option>PT</option></select></div><div><label>PT Fee (₹)</label><input type="number" id="bPtFee" value="0" /></div><div><label>Extra Charges (₹)</label><input type="number" id="bExtra" value="0" /></div><div><label>Discount (₹)</label><input type="number" id="bDisc" value="0" /></div>'
+            : '');
+
+        var previewInv = pendingDraftBill || lastInvoice || {
+          invNo: 'INV-' + String(state.seqInv).padStart(3, '0'), admissionNo: nextAdm, memberId: nextId,
+          name: 'Member Name', phone: '', batch: billFlow === 'guest' ? 'Guest' : 'Morning',
+          planName: defaultPlan ? defaultPlan.name : 'Monthly', join: todayYMD(),
+          expiry: computeCycle(todayYMD(), defaultPlan || { months: 1, days: 30 }).expiry,
+          renewal: computeCycle(todayYMD(), defaultPlan || { months: 1, days: 30 }).renewal,
+          mode: 'UPI', upi: primaryUpi.vpa, total: defaultPlan ? defaultPlan.fee : 1600, paid: defaultPlan ? defaultPlan.fee : 1600, due: 0
+        };
+
+        var activeWaMode = waSendMode === 'auto' ? (billFlow === 'new' ? 'welcomeInvoice' : 'renewalInvoice') : waSendMode;
+        var confirmHtml = pendingDraftBill
+          ? '<div class="confirm-box"><div style="font-weight:800;color:#fdba74;margin-bottom:6px;">Confirm Bill Before Saving (No Auto-Save on Touch)</div><div class="sub" style="margin-bottom:8px;">Invoice: <b>' + esc(pendingDraftBill.invNo) + '</b> • Adm: <b>' + esc(pendingDraftBill.admissionNo) + '</b> • Member: <b>' + esc(pendingDraftBill.name) + '</b> • Cycle: <b>' + esc(pendingDraftBill.join) + ' to ' + esc(pendingDraftBill.expiry) + '</b> • Paid: <b>₹' + pendingDraftBill.paid + '</b> • Due: <b>₹' + pendingDraftBill.due + '</b></div><div class="row-wrap"><button type="button" class="btn primary sm" id="btnConfirmSaveBill" ' + (isSavingBill ? 'disabled' : '') + '>' + (isSavingBill ? 'Saving...' : 'Save Bill Now') + '</button><button type="button" class="btn sm" id="btnCancelDraftBill">Cancel</button></div></div>'
+          : '';
+
+        box.innerHTML =
+          '<h2 class="page-title no-print">Billing</h2>' +
+          '<div class="card no-print">' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              '<button type="button" class="btn ' + (billFlow === 'new' ? 'primary' : '') + '" data-bflow="new">New</button>' +
+              '<button type="button" class="btn ' + (billFlow === 'renewal' ? 'primary' : '') + '" data-bflow="renewal">Renewal</button>' +
+              '<button type="button" class="btn ' + (billFlow === 'guest' ? 'primary' : '') + '" data-bflow="guest">Guest</button>' +
+            '</div>' +
+            renewLookup + '<div id="dupMobileAlert" class="hidden"></div>' +
+            '<div class="grid">' +
+              '<div><label>Member / Guest ID</label><input id="bId" value="' + esc(nextId) + '" /></div>' +
+              '<div><label>Name</label><input id="bName" placeholder="Full Name" /></div>' +
+              '<div><label>Mobile (10-digit)</label><input id="bPhone" inputmode="numeric" placeholder="9876543210" /></div>' +
+              '<div><label>Plan</label><select id="bPlan">' + state.plans.map(function (p) { return '<option value="' + esc(p.id) + '" ' + (defaultPlan && p.id === defaultPlan.id ? 'selected' : '') + '>' + esc(p.name) + ' (₹' + p.fee + ')</option>'; }).join('') + '</select></div>' +
+              '<div><label>Joining Date</label><input type="date" id="bJoin" value="' + todayYMD() + '" /></div>' +
+              '<div><label>Expiry Date</label><input type="date" id="bExpiry" readonly /></div>' +
+              '<div><label>Renewal Date</label><input type="date" id="bRenewal" readonly /></div>' +
+              extraFields +
+              '<div><label>Payment Mode</label><select id="bMode"><option value="UPI">GPay / UPI</option><option value="CASH">Cash</option></select></div>' +
+              '<div><label>UPI ID</label><select id="bUpi">' + state.upis.map(function (u) { return '<option value="' + esc(u.vpa) + '" ' + (u.vpa === primaryUpi.vpa ? 'selected' : '') + '>' + esc(u.vpa) + ' (' + esc(u.label) + ')</option>'; }).join('') + '</select></div>' +
+              '<div><label>Total (₹)</label><input type="number" id="bTotal" readonly value="' + (defaultPlan ? defaultPlan.fee : 1600) + '" /></div>' +
+              '<div><label>Paid (₹)</label><input type="number" id="bPaid" value="' + (defaultPlan ? defaultPlan.fee : 1600) + '" /></div>' +
+              '<div><label>Balance Due (₹)</label><input type="number" id="bDue" readonly value="0" /></div>' +
+            '</div>' + confirmHtml +
+            '<div class="row-wrap" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);justify-content:space-between;">' +
+              '<div class="row-wrap">' +
+                '<button type="button" class="btn sm ' + (receiptType === 'online' ? 'selected-pill' : '') + '" data-rtype="online">Online PDF</button>' +
+                '<button type="button" class="btn sm ' + (receiptType === 'physical' ? 'selected-pill' : '') + '" data-rtype="physical">Physical Print</button>' +
+                '<button type="button" class="btn sm ' + (activeWaMode === 'welcomeInvoice' ? 'selected-pill' : '') + '" data-wamode="welcomeInvoice">WA: Welcome+Bill</button>' +
+                '<button type="button" class="btn sm ' + (activeWaMode === 'renewalInvoice' ? 'selected-pill' : '') + '" data-wamode="renewalInvoice">WA: Renewal</button>' +
+              '</div>' +
+              '<div class="row-wrap">' +
+                '<button type="button" class="btn primary" id="btnPrepareBill" ' + (isSavingBill ? 'disabled' : '') + '>Generate Bill (Preview)</button>' +
+                '<button type="button" class="btn" id="btnGenPdfReceipt">Generate PDF</button>' +
+                '<button type="button" class="btn primary" id="btnSendPdfReceipt" ' + (pdfReadyForSend ? '' : 'disabled') + '>Send PDF Receipt</button>' +
+                '<button type="button" class="btn wa" id="btnWaBill">Send WhatsApp</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div id="a4Preview">' + buildA4Html(previewInv) + '</div>' +
+          '<div class="card no-print" style="margin-top:12px;">' +
+            '<div class="row-wrap" style="justify-content:space-between;margin-bottom:8px;">' +
+              '<h3 style="margin:0;">Saved Bills &amp; Serial Control</h3>' +
+              '<button type="button" class="btn sm" id="btnRenumberBills">Renumber INV-001...</button>' +
+            '</div>' +
+            '<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Adm No</th><th>Member</th><th>Cycle</th><th>Paid</th><th>Due</th><th>Action</th></tr></thead><tbody>' +
+              (state.bills.length ? state.bills.map(function (b, idx) {
+                return '<tr><td><b>' + esc(b.invNo) + '</b></td><td>' + esc(b.admissionNo || b.memberId) + '</td><td>' + esc(b.name) + '</td><td>' + esc(b.join) + ' → ' + esc(b.expiry) + '</td><td>₹' + Number(b.paid || 0).toLocaleString('en-IN') + '</td><td>₹' + Number(b.due || 0).toLocaleString('en-IN') + '</td><td class="row-wrap"><button type="button" class="btn sm" data-loadbill="' + idx + '">View</button><button type="button" class="btn danger sm" data-delbill="' + idx + '">Delete</button></td></tr>';
+              }).join('') : '<tr><td colspan="7" class="sub">No saved bills yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>';
+        recalcBilling(true);
+      }
+
+      function recalcBilling(resetPaid) {
+        var pSel = document.getElementById('bPlan');
+        if (!pSel) return;
+        var plan = state.plans.find(function (p) { return p.id === pSel.value; }) || state.plans[0];
+        var j = document.getElementById('bJoin').value || todayYMD();
+        var c = computeCycle(j, plan);
+        document.getElementById('bExpiry').value = c.expiry;
+        document.getElementById('bRenewal').value = c.renewal;
+        var pt = Number((document.getElementById('bPtFee') || {}).value || 0);
+        var ex = Number((document.getElementById('bExtra') || {}).value || 0);
+        var di = Number((document.getElementById('bDisc') || {}).value || 0);
+        var total = Math.max(0, Number(plan.fee || 0) + pt + ex - di);
+        document.getElementById('bTotal').value = total;
+        if (resetPaid) document.getElementById('bPaid').value = total;
+        var paid = Number(document.getElementById('bPaid').value || 0);
+        document.getElementById('bDue').value = Math.max(0, total - paid);
+      }
+
+      function checkDuplicateMobile() {
+        var alertEl = document.getElementById('dupMobileAlert');
+        if (!alertEl || billFlow !== 'new') return;
+        var digits = onlyDigits((document.getElementById('bPhone') || {}).value || '');
+        if (digits.length < 10) { alertEl.classList.add('hidden'); alertEl.innerHTML = ''; return; }
+        var match = state.members.find(function (m) { return onlyDigits(m.phone).slice(-10) === digits.slice(-10); });
+        if (match) {
+          alertEl.className = 'alert-amber';
+          alertEl.innerHTML = '<span><b>Already registered as ' + esc(match.id) + ' — ' + esc(match.name) + '</b></span><button type="button" class="btn primary sm" data-switchrenew="' + esc(match.id) + '">Switch to Renewal</button>';
+        } else { alertEl.classList.add('hidden'); alertEl.innerHTML = ''; }
+      }
+
+      function fillRenewalMember(m) {
+        if (!m) return;
+        document.getElementById('bId').value = m.id;
+        if (document.getElementById('bAdm')) document.getElementById('bAdm').value = m.admissionNo || formatAdmissionNo(state.seqMember);
+        document.getElementById('bName').value = m.name || '';
+        document.getElementById('bPhone').value = m.phone || '';
+        if (document.getElementById('bBatch') && m.batch) document.getElementById('bBatch').value = m.batch;
+        if (m.expiry) document.getElementById('bJoin').value = fmtYMD(addDays(parseNoon(m.expiry), 1));
+        recalcBilling(true);
+        toast('Loaded ' + m.id + ' for renewal');
+      }
+
+      function buildA4Html(iv) {
+        var b = state.brand || {};
+        var gymName = b.gymName || 'BROTHERS FITNESS';
+        var subLine = [b.gymSubtitle, b.gymAddress, b.gymPhone ? ('Ph: ' + b.gymPhone) : ''].filter(Boolean).join(' • ');
+        var status = Number(iv.due || 0) > 0 ? 'BALANCE DUE' : 'PAID IN FULL';
+        var sigHtml = receiptType === 'physical'
+          ? '<div class="a4-sig"><div>Member Signature</div><div style="text-align:right;">Authorized Signature — ' + esc(gymName) + '</div></div>'
+          : '<div style="background:#f8fafc;border:1px dashed #94a3b8;border-radius:7px;padding:8px 10px;font-size:11px;color:#475569;margin:12px 0;">System-generated digital receipt for WhatsApp PDF. Signature not required.</div>';
+
+        return (
+          '<section class="a4-invoice">' +
+            '<div class="a4-banner">' +
+              '<div><div style="font-size:20px;font-weight:900;">' + esc(gymName) + '</div>' + (subLine ? '<div style="font-size:11px;opacity:0.92;">' + esc(subLine) + '</div>' : '') + '</div>' +
+              '<div style="text-align:right;"><div style="background:rgba(255,255,255,0.18);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">' + esc(iv.invNo) + ' • ' + status + '</div><div style="font-size:10px;margin-top:4px;">Adm: ' + esc(iv.admissionNo || iv.memberId) + '</div></div>' +
+            '</div>' +
+            '<div class="a4-body">' +
+              '<div class="a4-meta">' +
+                '<div class="a4-box"><div class="k">Member / Guest</div><div class="v">' + esc(iv.memberId) + ' — ' + esc(iv.name) + '</div></div>' +
+                '<div class="a4-box"><div class="k">Phone / Batch</div><div class="v">' + esc(iv.phone || '-') + ' • ' + esc(iv.batch || 'General') + '</div></div>' +
+                '<div class="a4-box"><div class="k">Billing Cycle</div><div class="v">' + esc(iv.join) + ' to ' + esc(iv.expiry) + '</div></div>' +
+                '<div class="a4-box"><div class="k">Next Renewal</div><div class="v">' + esc(iv.renewal) + '</div></div>' +
+              '</div>' +
+              '<table class="a4-table"><thead><tr><th>Description</th><th>Mode</th><th>UPI ID</th><th style="text-align:right;">Amount (₹)</th></tr></thead><tbody><tr><td><b>' + esc(iv.planName) + '</b></td><td>' + esc(iv.mode) + '</td><td>' + (iv.mode === 'UPI' ? esc(iv.upi || '-') : '-') + '</td><td style="text-align:right;">₹' + Number(iv.total || 0).toLocaleString('en-IN') + '</td></tr></tbody></table>' +
+              '<div class="a4-totals"><div class="a4-total-box"><div class="a4-total-row"><span>Paid Amount</span><b>₹' + Number(iv.paid || 0).toLocaleString('en-IN') + '</b></div><div class="a4-total-row"><span>Balance Due</span><b>₹' + Number(iv.due || 0).toLocaleString('en-IN') + '</b></div><div class="a4-total-row grand"><span>Total Billed</span><span>₹' + Number(iv.total || 0).toLocaleString('en-IN') + '</span></div></div></div>' +
+              (b.tagline ? '<div style="font-size:11px;font-weight:700;color:#9a3412;margin-bottom:8px;">' + esc(b.tagline) + '</div>' : '') +
+              sigHtml +
+              '<div class="a4-rules"><b>Rules &amp; Regulations:</b> All fees once paid are non-refundable and non-transferable. Memberships expire on the stated expiry date regardless of attendance.</div>' +
+            '</div>' +
+          '</section>'
+        );
+      }
+
+      function buildInvoiceWaMessage(iv) {
+        var mode = waSendMode === 'auto' ? (iv.flow === 'new' ? 'welcomeInvoice' : 'renewalInvoice') : waSendMode;
+        var tpl = (state.templates && state.templates[mode]) || state.templates.invoice;
+        return fillTemplate(tpl, {
+          gym: state.brand.gymName, tagline: state.brand.tagline || '', phone: state.brand.gymPhone || '',
+          inv: iv.invNo, admission: iv.admissionNo || iv.memberId, name: iv.name, id: iv.memberId,
+          plan: iv.planName, batch: iv.batch || 'General', start: iv.join, expiry: iv.expiry,
+          paid: iv.paid, balance: iv.due, upi: iv.mode === 'UPI' ? iv.upi : 'CASH'
+        });
+      }
+
+      function renumberInvoices() {
+        var ordered = state.bills.slice().reverse();
+        ordered.forEach(function (b, idx) { b.invNo = 'INV-' + String(idx + 1).padStart(3, '0'); });
+        state.bills = ordered.reverse();
+        state.seqInv = ordered.length + 1;
+        saveState();
+        renderBilling(document.getElementById('tabContent'));
+        toast('Invoices renumbered');
+      }
+
+      /* 4. ATTENDANCE + eSSL BIOMETRIC */
+      function processEsslCsv(csvText) {
+        var lines = String(csvText || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        var added = 0, alerts = [];
+        lines.forEach(function (line) {
+          var cols = line.split(',').map(function (c) { return c.trim(); });
+          var bioId = cols[0], stamp = cols[1] || '', nameHint = cols[2] || '';
+          var date = stamp.slice(0, 10) || todayYMD(), time = stamp.slice(11, 19) || '';
+          var m = state.members.find(function (x) { return String(x.bioId || '') === String(bioId); });
+          if (m) {
+            var st = accessStatus(m);
+            if (!state.attendance.some(function (a) { return a.id === m.id && a.date === date; })) {
+              state.attendance.push({ id: m.id, bioId: bioId, date: date, time: time, source: 'essl_csv', access: st });
+              added++;
+            }
+            alerts.push({ bioId: bioId, name: m.name, id: m.id, status: st, time: time });
+          } else {
+            var isDemoBlocked = (nameHint || '').toLowerCase().includes('blocked');
+            alerts.push({ bioId: bioId, name: nameHint || ('Unmapped Bio ID ' + bioId), id: '-', status: isDemoBlocked ? 'Blocked' : 'Active', time: time });
+          }
+        });
+        esslAlerts = alerts;
+        state.essl.lastSyncAt = new Date().toISOString();
+        saveState();
+        return added;
+      }
+
+      function renderAttendance(box) {
+        var today = todayYMD();
+        var absent3 = state.members.filter(function (m) {
+          var dates = state.attendance.filter(function (a) { return a.id === m.id; }).map(function (a) { return a.date; }).sort();
+          var last = dates.length ? dates[dates.length - 1] : m.join;
+          return last && ((parseNoon(today) - parseNoon(last)) / 86400000 >= 3);
+        });
+        var esslAlertsHtml = esslAlerts.length
+          ? esslAlerts.map(function (al) {
+              var cls = al.status === 'Blocked' ? 'alert-danger' : 'alert-ok';
+              return '<div class="' + cls + '"><b>' + esc(al.status.toUpperCase()) + ' ENTRY:</b> ' + esc(al.name) + ' (Bio ID: ' + esc(al.bioId) + (al.time ? ' @ ' + esc(al.time) : '') + ')</div>';
+            }).join('')
+          : '<div class="sub">No recent eSSL punch alerts. Use <b>Load Sample eSSL CSV</b> to preview Active &amp; Blocked alerts.</div>';
+
+        box.innerHTML =
+          '<h2 class="page-title">Attendance &amp; eSSL Biometric</h2>' +
+          '<div class="card">' +
+            '<h3>eSSL Biometric Readiness Panel</h3>' +
+            '<div class="sub" style="margin-bottom:8px;">Device: <b>' + esc(state.essl.ip) + ':' + esc(state.essl.port) + '</b> • Auto-Block Expired: <b>' + (state.essl.autoBlockExpired ? 'ON' : 'OFF') + '</b> • Last Sync: <b>' + (state.essl.lastSyncAt ? esc(state.essl.lastSyncAt.slice(0, 19).replace('T', ' ')) : 'Never') + '</b></div>' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              '<label class="btn primary sm" style="margin:0;cursor:pointer;">Import eSSL CSV/TXT<input type="file" id="inpEsslCsv" accept=".csv,.txt" class="hidden" /></label>' +
+              '<button type="button" class="btn sm" id="btnSampleEssl">Load Sample eSSL CSV</button>' +
+              '<button type="button" class="btn sm" id="btnClearEsslAlerts">Clear Alerts</button>' +
+            '</div>' + esslAlertsHtml +
+          '</div>' +
+          '<div class="card"><h3>Daily Check-In (eSSL Ready)</h3><div class="table-wrap"><table><thead><tr><th>Member</th><th>Status</th><th>Biometric ID</th><th>Action</th></tr></thead><tbody>' +
+            (state.members.length ? state.members.map(function (m) {
+              var present = state.attendance.some(function (a) { return a.id === m.id && a.date === today; });
+              var st = accessStatus(m);
+              return '<tr><td><b>' + esc(m.name) + '</b><div class="sub">' + esc(m.id) + '</div></td><td><span class="badge ' + st.toLowerCase() + '">' + st + '</span></td><td><input data-bio="' + esc(m.id) + '" value="' + esc(m.bioId || '') + '" placeholder="eSSL ID" style="width:92px;padding:5px;" /></td><td><button type="button" class="btn sm ' + (present ? '' : 'primary') + '" data-checkin="' + esc(m.id) + '">' + (present ? 'Present' : 'Check-In') + '</button></td></tr>';
+            }).join('') : '<tr><td colspan="4" class="sub">No members yet.</td></tr>') +
+          '</tbody></table></div></div>' +
+          '<div class="card"><h3>Absent 3+ Days Alert</h3>' +
+            (absent3.length ? absent3.map(function (m) {
+              var msg = fillTemplate(state.templates.absent, { name: m.name, gym: state.brand.gymName });
+              return '<div class="row-wrap" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span><b>' + esc(m.name) + '</b> (' + esc(m.id) + ')</span><a class="btn wa sm" target="_blank" href="' + waUrl(m.phone, msg) + '">Follow-up WA</a></div>';
+            }).join('') : '<div class="sub">No 3+ day absentees.</div>') +
+          '</div>';
+      }
+
+      /* 5. INTERACTIVE DIET */
+      function buildDietWaText() {
+        var activeSlots = (state.dietSlots || []).filter(function (s) { return s.active && (s.text || '').trim(); });
+        var body = activeSlots.map(function (s) { return '*' + s.label + ':*\n' + s.text.trim(); }).join('\n\n');
+        return (state.brand.gymName || 'BROTHERS FITNESS') + ' — Customized Diet Plan\n\n' + (body || '(Select meal slots above)') + (state.brand.tagline ? '\n\n' + state.brand.tagline : '');
+      }
+
+      function renderDiet(box) {
+        var slots = state.dietSlots || defaultDietSlots();
+        box.innerHTML =
+          '<h2 class="page-title">Customized Diet Plan</h2>' +
+          '<div class="card">' +
+            '<div class="grid" style="margin-bottom:10px;">' +
+              '<div><label>Select Member</label><select id="dietMember"><option value="">-- Optional --</option>' + state.members.map(function (m) { return '<option value="' + esc(m.phone) + '">' + esc(m.id) + ' — ' + esc(m.name) + '</option>'; }).join('') + '</select></div>' +
+              '<div><label>Client WhatsApp Number</label><input id="dietPhone" value="' + esc(dietPhoneVal) + '" placeholder="10-digit mobile" /></div>' +
+            '</div>' +
+            '<label>Tap Meal Slots to Include / Hide</label>' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              slots.map(function (s, i) {
+                return '<button type="button" class="chip ' + (s.active ? 'on' : '') + '" data-dslot-toggle="' + i + '">' + (s.active ? '✓ ' : '+ ') + esc(s.label) + '</button>';
+              }).join('') +
+            '</div>' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              '<input id="newDietSlotName" placeholder="Add custom slot (e.g. Pre-Workout / Post-Workout)" style="flex:1;" />' +
+              '<button type="button" class="btn primary sm" id="btnAddDietSlot">+ Add Slot</button>' +
+            '</div>' +
+            slots.filter(function (s) { return s.active; }).map(function (s) {
+              var idx = slots.indexOf(s);
+              return '<div class="diet-slot-card">' +
+                '<div class="row-wrap" style="justify-content:space-between;margin-bottom:4px;"><b style="color:var(--accent);">' + esc(s.label) + '</b><button type="button" class="btn danger sm" data-dslot-del="' + idx + '">Remove</button></div>' +
+                '<textarea rows="2" data-dslot-text="' + idx + '" placeholder="Type foods in Tamil / English...">' + esc(s.text || '') + '</textarea>' +
+              '</div>';
+            }).join('') +
+            '<label>Live WhatsApp Preview</label>' +
+            '<textarea id="dietWaPreview" rows="5" readonly style="margin-bottom:10px;opacity:0.9;">' + esc(buildDietWaText()) + '</textarea>' +
+            '<div class="row-wrap"><button type="button" class="btn primary" id="btnSaveDiet">Save Diet Template</button><button type="button" class="btn wa" id="btnSendDietWa">Send Diet on WhatsApp</button></div>' +
+          '</div>';
+      }
+
+      /* 6. WORKOUT LIBRARY */
+      function buildWorkoutPreview() {
+        var list = Object.keys(pickedWorkouts).filter(function (x) { return pickedWorkouts[x]; });
+        return (state.brand.gymName || 'BROTHERS FITNESS') + ' Workout Plan:\n' + list.map(function (x) { return '- ' + x + ' (3x12)'; }).join('\n');
+      }
+
+      function renderWorkout(box) {
+        var cats = Object.keys(state.workouts || DEFAULT_WORKOUTS);
+        if (!state.workouts[workoutCat]) workoutCat = cats[0] || 'Chest';
+        var q = workoutSearch.trim().toLowerCase();
+        var catItems = (state.workouts[workoutCat] || []).filter(function (ex) { return !q || ex.toLowerCase().includes(q); });
+        var totalPicked = Object.keys(pickedWorkouts).filter(function (k) { return pickedWorkouts[k]; }).length;
+
+        box.innerHTML =
+          '<h2 class="page-title">Workout Library (' + cats.length + ' Categories • ' + totalPicked + ' Selected)</h2>' +
+          '<div class="card">' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              '<button type="button" class="btn sm" data-split="arnold">Arnold Split</button>' +
+              '<button type="button" class="btn sm" data-split="ppl">PPL</button>' +
+              '<button type="button" class="btn sm" data-split="upperLower">Upper / Lower</button>' +
+              '<button type="button" class="btn sm" data-split="bro">Bro Split</button>' +
+              '<button type="button" class="btn sm" data-split="fullBody">Full Body HIIT</button>' +
+              '<button type="button" class="btn danger sm" id="btnClearWo">Clear All</button>' +
+            '</div>' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              cats.map(function (c) {
+                var cnt = (state.workouts[c] || []).length;
+                return '<button type="button" class="btn sm ' + (c === workoutCat ? 'primary' : '') + '" data-wcat="' + esc(c) + '">' + esc(c) + ' (' + cnt + ')</button>';
+              }).join('') +
+            '</div>' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              '<input id="woSearchInp" placeholder="Search in ' + esc(workoutCat) + '..." value="' + esc(workoutSearch) + '" style="flex:1;" />' +
+              '<button type="button" class="btn sm" id="btnWoSelectCat">Select All</button>' +
+              '<button type="button" class="btn sm" id="btnWoClearCat">Clear Category</button>' +
+            '</div>' +
+            '<div class="grid" style="margin-bottom:10px;max-height:360px;overflow-y:auto;padding-right:2px;">' +
+              (catItems.length ? catItems.map(function (ex) {
+                var key = workoutCat + ': ' + ex;
+                return '<label class="ex-item" data-exkey="' + esc(key) + '"><input type="checkbox" ' + (pickedWorkouts[key] ? 'checked' : '') + ' /><span>' + esc(ex) + '</span></label>';
+              }).join('') : '<div class="sub">No exercises match search.</div>') +
+            '</div>' +
+            '<div class="row-wrap" style="margin-bottom:10px;">' +
+              '<input id="newExName" placeholder="Add new custom exercise to ' + esc(workoutCat) + '" style="flex:1;" />' +
+              '<button type="button" class="btn sm primary" id="btnAddEx">+ Add Exercise</button>' +
+            '</div>' +
+            '<label>Editable WhatsApp Message</label>' +
+            '<textarea id="woPreview" rows="5" style="margin-bottom:8px;">' + esc(buildWorkoutPreview()) + '</textarea>' +
+            '<div class="row-wrap"><input id="woPhone" placeholder="Client 10-digit mobile" style="flex:1;" /><button type="button" class="btn wa" id="btnSendWoWa">Send Workout WA</button></div>' +
+          '</div>';
+      }
+
+      /* 7. PROGRESS */
+      function renderProgress(box) {
+        box.innerHTML =
+          '<h2 class="page-title">Body Measurements &amp; Progress</h2>' +
+          '<div class="card">' +
+            '<div class="grid">' +
+              '<div><label>Member</label><select id="prMem">' + (state.members.length ? state.members.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.id) + ' — ' + esc(m.name) + '</option>'; }).join('') : '<option value="">-- No Members --</option>') + '</select></div>' +
+              '<div><label>Date</label><input type="date" id="prDate" value="' + todayYMD() + '" /></div>' +
+              '<div><label>Weight (kg)</label><input type="number" step="0.1" id="prWeight" placeholder="72.5" /></div>' +
+              '<div><label>Chest (in)</label><input type="number" step="0.1" id="prChest" placeholder="39" /></div>' +
+              '<div><label>Waist (in)</label><input type="number" step="0.1" id="prWaist" placeholder="32" /></div>' +
+              '<div><label>Arms (in)</label><input type="number" step="0.1" id="prArms" placeholder="14.5" /></div>' +
+              '<div><label>Thigh (in)</label><input type="number" step="0.1" id="prThigh" placeholder="22" /></div>' +
+            '</div>' +
+            '<div class="row-wrap" style="margin-top:10px;"><button type="button" class="btn primary" id="btnLogProgress">Log Measurement</button><button type="button" class="btn wa" id="btnShareProgress">Share Progress WA</button></div>' +
+          '</div>' +
+          '<div class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Member</th><th>Weight</th><th>Chest</th><th>Waist</th><th>Arms</th><th>Thigh</th></tr></thead><tbody>' +
+            (state.progress.length ? state.progress.map(function (p) {
+              return '<tr><td>' + esc(p.date) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.weight) + ' kg</td><td>' + esc(p.chest) + '</td><td>' + esc(p.waist) + '</td><td>' + esc(p.arms) + '</td><td>' + esc(p.thigh) + '</td></tr>';
+            }).join('') : '<tr><td colspan="7" class="sub">No measurements logged yet.</td></tr>') +
+          '</tbody></table></div></div>';
+      }
+
+      /* 8. EXPENSES */
+      function renderExpenses(box) {
+        var totalExp = state.expenses.reduce(function (sum, e) { return sum + Number(e.amount || 0); }, 0);
+        box.innerHTML =
+          '<h2 class="page-title">Expenses (Total: ₹' + totalExp.toLocaleString('en-IN') + ')</h2>' +
+          '<div class="card"><div class="grid">' +
+            '<div><label>Date</label><input type="date" id="exDate" value="' + todayYMD() + '" /></div>' +
+            '<div><label>Title</label><input id="exTitle" placeholder="Electricity, Rent, Equipment..." /></div>' +
+            '<div><label>Amount (₹)</label><input type="number" id="exAmt" placeholder="0" /></div>' +
+            '<div style="display:flex;align-items:flex-end;"><button type="button" class="btn primary" id="btnAddExp" style="width:100%;">Add Expense</button></div>' +
+          '</div></div>' +
+          '<div class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Title</th><th>Amount</th><th>Action</th></tr></thead><tbody>' +
+            (state.expenses.length ? state.expenses.map(function (e, i) {
+              return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.title) + '</td><td>₹' + Number(e.amount || 0).toLocaleString('en-IN') + '</td><td><button type="button" class="btn danger sm" data-delexp="' + i + '">Delete</button></td></tr>';
+            }).join('') : '<tr><td colspan="4" class="sub">No expenses recorded.</td></tr>') +
+          '</tbody></table></div></div>';
+      }
+
+      /* 9. REPORTS (WITH CUSTOM DATE RANGE) */
+      function renderReports(box) {
+        var t = todayYMD(), monthStart = t.slice(0, 7) + '-01';
+        box.innerHTML =
+          '<h2 class="page-title no-print">Reports</h2>' +
+          '<div class="card no-print"><div class="grid">' +
+            '<div><label>Period</label><select id="repPeriod"><option value="weekly">Weekly (7 days)</option><option value="monthly" selected>Monthly</option><option value="annual">Annual</option><option value="custom">Custom Date Range</option></select></div>' +
+            '<div id="repMonthWrap"><label>Month</label><input type="month" id="repMonth" value="' + t.slice(0, 7) + '" /></div>' +
+            '<div id="repYearWrap" class="hidden"><label>Year</label><input type="number" id="repYear" value="' + t.slice(0, 4) + '" /></div>' +
+            '<div id="repFromWrap" class="hidden"><label>From Date</label><input type="date" id="repFrom" value="' + monthStart + '" /></div>' +
+            '<div id="repToWrap" class="hidden"><label>To Date</label><input type="date" id="repTo" value="' + t + '" /></div>' +
+            '<div style="display:flex;align-items:flex-end;"><button type="button" class="btn primary" id="btnPrintRep" style="width:100%;">Print / Save PDF</button></div>' +
+          '</div></div>' +
+          '<div class="card" id="repBody"></div>';
+        refreshReports();
+      }
+
+      function refreshReports() {
+        var el = document.getElementById('repBody'); if (!el) return;
+        var p = (document.getElementById('repPeriod') || {}).value || 'monthly';
+        var m = (document.getElementById('repMonth') || {}).value || todayYMD().slice(0, 7);
+        var y = (document.getElementById('repYear') || {}).value || todayYMD().slice(0, 4);
+        var fromEl = document.getElementById('repFrom'), toEl = document.getElementById('repTo');
+        var isCustom = p === 'custom';
+        var fw = document.getElementById('repFromWrap'), tw = document.getElementById('repToWrap');
+        var mw = document.getElementById('repMonthWrap'), yw = document.getElementById('repYearWrap');
+        if (fw) fw.classList.toggle('hidden', !isCustom);
+        if (tw) tw.classList.toggle('hidden', !isCustom);
+        if (mw) mw.classList.toggle('hidden', isCustom || p !== 'monthly');
+        if (yw) yw.classList.toggle('hidden', isCustom || p !== 'annual');
+
+        var fromDate = (fromEl && fromEl.value) ? fromEl.value : (todayYMD().slice(0, 7) + '-01');
+        var toDate = (toEl && toEl.value) ? toEl.value : todayYMD();
+        if (fromDate > toDate) { var tmp = fromDate; fromDate = toDate; toDate = tmp; }
+
+        var bills = state.bills.filter(function (b) {
+          var bDate = b.date || '';
+          if (p === 'custom') return bDate >= fromDate && bDate <= toDate;
+          if (p === 'monthly') return bDate.slice(0, 7) === m;
+          if (p === 'annual') return bDate.slice(0, 4) === String(y);
+          return (new Date() - parseNoon(bDate)) / 86400000 <= 7;
+        });
+
+        var cash = 0, upi = 0, upiMap = {};
+        state.upis.forEach(function (u) { upiMap[u.vpa] = 0; });
+        bills.forEach(function (b) {
+          if (b.mode === 'CASH') cash += Number(b.paid || 0);
+          else { upi += Number(b.paid || 0); upiMap[b.upi] = (upiMap[b.upi] || 0) + Number(b.paid || 0); }
+        });
+
+        var reportTitle = p === 'custom'
+          ? (esc(state.brand.gymName) + ' — CUSTOM REPORT (' + esc(fromDate) + ' to ' + esc(toDate) + ')')
+          : (esc(state.brand.gymName) + ' — ' + p.toUpperCase() + ' REPORT');
+
+        el.innerHTML =
+          '<h3 style="margin-top:0;">' + reportTitle + '</h3>' +
+          '<div class="kpi-grid">' +
+            '<div class="kpi-card"><div class="kpi-label">Cash</div><div class="kpi-val">₹' + cash.toLocaleString('en-IN') + '</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">GPay / UPI</div><div class="kpi-val orange">₹' + upi.toLocaleString('en-IN') + '</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">Total</div><div class="kpi-val">₹' + (cash + upi).toLocaleString('en-IN') + '</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">Invoices</div><div class="kpi-val">' + bills.length + '</div></div>' +
+          '</div>' +
+          '<div class="table-wrap"><table><thead><tr><th>UPI ID</th><th>Collected (₹)</th></tr></thead><tbody>' +
+            Object.keys(upiMap).map(function (k) { return '<tr><td>' + esc(k) + '</td><td>₹' + upiMap[k].toLocaleString('en-IN') + '</td></tr>'; }).join('') +
+          '</tbody></table></div>';
+      }
+
+      /* 10. SETTINGS (ADMIN ONLY) */
+      function renderSettings(box) {
+        var b = state.brand || {}, ds = state.dashboard || {}, sb = state.supabase || {}, es = state.essl || {}, t = state.templates || {};
+        box.innerHTML =
+          '<h2 class="page-title">Settings &amp; Access Control</h2>' +
+          '<div class="grid-2">' +
+            '<div class="card"><h3>Dashboard &amp; Renewal Reminder Settings</h3>' +
+              '<label>Upcoming Renewal Alert Window (Days before expiry)</label>' +
+              '<input id="setRenewDays" type="number" min="1" max="60" value="' + esc(ds.renewalAlertDays || 3) + '" style="margin-bottom:8px;" />' +
+              '<label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><input type="checkbox" id="setShowUpcoming" ' + (ds.showUpcomingCard !== false ? 'checked' : '') + ' style="width:auto;" /> Show Upcoming Renewals Card</label>' +
+              '<label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><input type="checkbox" id="setShowBdays" ' + (ds.showBirthdaysCard !== false ? 'checked' : '') + ' style="width:auto;" /> Show Today\'s Birthdays Card</label>' +
+              '<label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><input type="checkbox" id="setShowKpis" ' + (ds.showKpiCards !== false ? 'checked' : '') + ' style="width:auto;" /> Show KPI Cards</label>' +
+              '<label style="display:flex;align-items:center;gap:6px;margin-bottom:10px;"><input type="checkbox" id="setShowBackup" ' + (ds.showBackupBanner !== false ? 'checked' : '') + ' style="width:auto;" /> Show Backup Reminder Banner</label>' +
+              '<button type="button" class="btn primary" id="btnSaveDashSettings">Save Dashboard Settings</button>' +
+            '</div>' +
+            '<div class="card"><h3>Gym Details &amp; Branding</h3>' +
+              '<label>Gym Name</label><input id="setGymName" value="' + esc(b.gymName || '') + '" style="margin-bottom:8px;" />' +
+              '<label>Receipt / WhatsApp Tagline (Tamil / English)</label><input id="setGymTagline" value="' + esc(b.tagline || '') + '" placeholder="உங்கள் உடல்நலமே எங்கள் இலக்கு!" style="margin-bottom:8px;" />' +
+              '<label>Subtitle / Tagline (optional)</label><input id="setGymSub" value="' + esc(b.gymSubtitle || '') + '" style="margin-bottom:8px;" />' +
+              '<label>Address</label><input id="setGymAddr" value="' + esc(b.gymAddress || '') + '" style="margin-bottom:8px;" />' +
+              '<label>Phone Number</label><input id="setGymPhone" value="' + esc(b.gymPhone || '') + '" style="margin-bottom:10px;" />' +
+              '<button type="button" class="btn primary" id="btnSaveBrand">Save Gym Details</button>' +
+            '</div>' +
+            '<div class="card"><h3>Admin Credentials &amp; Recovery</h3>' +
+              '<label>Admin User ID / Email</label><input id="setAdminId" value="' + esc(state.admin.userId || '') + '" style="margin-bottom:8px;" />' +
+              '<label>Admin Password / PIN</label><input id="setAdminPin" type="password" value="' + esc(state.admin.pin || '') + '" style="margin-bottom:8px;" />' +
+              '<label>Recovery Master Code</label><input id="setAdminRecCode" value="' + esc(state.admin.recoveryCode || 'BF-RESET-2026') + '" style="margin-bottom:10px;" />' +
+              '<button type="button" class="btn primary" id="btnSaveAdmin">Save Admin Credentials</button>' +
+            '</div>' +
+            '<div class="card"><h3>Membership Plans (Add / Edit / Delete)</h3><div class="table-wrap" style="margin-bottom:8px;"><table><thead><tr><th>Name</th><th>Months</th><th>Fee (₹)</th><th>Action</th></tr></thead><tbody>' +
+              state.plans.map(function (p, i) {
+                return '<tr><td><input data-editplan-name="' + i + '" value="' + esc(p.name) + '" style="padding:4px 6px;min-width:110px;" /></td><td><input type="number" data-editplan-mo="' + i + '" value="' + esc(p.months) + '" style="padding:4px 6px;width:58px;" /></td><td><input type="number" data-editplan-fee="' + i + '" value="' + esc(p.fee) + '" style="padding:4px 6px;width:74px;" /></td><td class="row-wrap"><button type="button" class="btn primary sm" data-saveplan="' + i + '">Save</button><button type="button" class="btn danger sm" data-delplan="' + i + '">Del</button></td></tr>';
+              }).join('') +
+            '</tbody></table></div><div class="grid"><input id="npName" placeholder="Plan Name" /><input id="npMonths" type="number" placeholder="Months" value="1" /><input id="npFee" type="number" placeholder="Fee ₹" /><button type="button" class="btn primary sm" id="btnAddPlan">+ Add Plan</button></div></div>' +
+            '<div class="card"><h3>Multi-UPI IDs (Add / Edit / Primary / Delete)</h3><div class="table-wrap" style="margin-bottom:8px;"><table><thead><tr><th>Label</th><th>UPI ID (VPA)</th><th>Action</th></tr></thead><tbody>' +
+              state.upis.map(function (u, i) {
+                return '<tr><td><input data-editupi-lbl="' + i + '" value="' + esc(u.label) + '" style="padding:4px 6px;min-width:95px;" /></td><td><input data-editupi-vpa="' + i + '" value="' + esc(u.vpa) + '" style="padding:4px 6px;min-width:140px;" /></td><td class="row-wrap"><button type="button" class="btn sm" data-saveupi="' + i + '">Save</button><button type="button" class="btn sm ' + (u.primary ? 'primary' : '') + '" data-primupi="' + i + '">' + (u.primary ? 'Primary' : 'Set') + '</button><button type="button" class="btn danger sm" data-delupi="' + i + '">Del</button></td></tr>';
+              }).join('') +
+            '</tbody></table></div><div class="row-wrap"><input id="newUpiLabel" placeholder="Label" style="flex:1;" /><input id="newUpiVpa" placeholder="name@oksbi" style="flex:1;" /><button type="button" class="btn primary sm" id="btnAddUpi">+ Add</button></div></div>' +
+            '<div class="card"><h3>Staff Management &amp; Login Share</h3><label>Portal URL</label><input id="setPortalUrl" value="' + esc(state.portalUrl || '') + '" style="margin-bottom:8px;" />' +
+              state.staff.map(function (s, i) {
+                var msg = state.brand.gymName + ' Staff Login\nLink: ' + (state.portalUrl || '') + '\nID: ' + s.userId + '\nPIN: ' + s.pin;
+                return '<div class="row-wrap" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span><b>' + esc(s.name) + '</b><div class="sub">' + esc(s.userId) + ' • PIN: ' + esc(s.pin) + '</div></span><div class="row-wrap"><a class="btn wa sm" target="_blank" href="' + waUrl(s.phone, msg) + '">Share WA</a><button type="button" class="btn danger sm" data-delstaff="' + i + '">Del</button></div></div>';
+              }).join('') +
+              '<div class="grid" style="margin-top:8px;"><input id="stName" placeholder="Staff Name" /><input id="stPhone" placeholder="Mobile" /><input id="stId" placeholder="User ID" /><input id="stPin" placeholder="PIN" /></div><button type="button" class="btn primary sm" id="btnAddStaff" style="margin-top:8px;">+ Add Staff</button></div>' +
+            '<div class="card"><h3>Supabase Live Sync &amp; Backup</h3>' +
+              '<label>Project URL</label><input id="sbUrl" value="' + esc(sb.url || '') + '" style="margin-bottom:6px;" />' +
+              '<label>Anon Key</label><input id="sbKey" value="' + esc(sb.anonKey || '') + '" style="margin-bottom:6px;" />' +
+              '<label>Gym ID</label><input id="sbGym" value="' + esc(sb.gymId || 'brothers-fitness-main') + '" style="margin-bottom:6px;" />' +
+              '<label style="display:flex;align-items:center;gap:6px;margin-bottom:8px;"><input type="checkbox" id="sbAuto" ' + (sb.autoSync ? 'checked' : '') + ' style="width:auto;" /> Auto-Sync on Save</label>' +
+              '<div class="row-wrap" style="margin-bottom:10px;"><button type="button" class="btn primary sm" id="btnSaveSb">Save Sync</button><button type="button" class="btn sm" id="btnPushSb">Push Now</button><button type="button" class="btn sm" id="btnPullSb">Pull Now</button></div>' +
+              '<div class="row-wrap"><button type="button" class="btn sm" id="btnBackupJson">Download JSON Backup</button><label class="btn sm" style="margin:0;cursor:pointer;">Import JSON<input type="file" id="inpImportJson" accept=".json" class="hidden" /></label></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card"><h3>eSSL Biometric Machine Settings</h3>' +
+            '<div class="grid" style="margin-bottom:8px;">' +
+              '<div><label>Model</label><input id="esModel" value="' + esc(es.model || '') + '" placeholder="e.g. X990 / K30" /></div>' +
+              '<div><label>Device IP</label><input id="esIp" value="' + esc(es.ip || '192.168.1.201') + '" /></div>' +
+              '<div><label>Port</label><input id="esPort" type="number" value="' + esc(es.port || 4370) + '" /></div>' +
+              '<div><label>Comm Key</label><input id="esKey" value="' + esc(es.commKey || '0') + '" /></div>' +
+            '</div>' +
+            '<div class="row-wrap" style="margin-bottom:8px;">' +
+              '<label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="esEnabled" ' + (es.enabled ? 'checked' : '') + ' style="width:auto;" /> Machine Connected</label>' +
+              '<label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="esAutoBlock" ' + (es.autoBlockExpired ? 'checked' : '') + ' style="width:auto;" /> Auto-Block Expired Members</label>' +
+            '</div>' +
+            '<div class="row-wrap" style="margin-bottom:8px;"><button type="button" class="btn primary sm" id="btnSaveEssl">Save eSSL Settings</button><button type="button" class="btn sm" id="btnCopyEsslSql">Copy essl_punches SQL</button></div>' +
+            '<div class="code-box">' + esc(ESSL_SQL) + '</div>' +
+          '</div>' +
+          '<div class="card"><h3>Editable WhatsApp Templates (Tamil / English)</h3>' +
+            '<div class="sub" style="margin-bottom:8px;">Placeholders: {gym} {admission} {inv} {name} {id} {plan} {batch} {start} {expiry} {daysLeft} {paid} {balance} {upi} {tagline} {phone} {date} {nextDay} {festival} {note}</div>' +
+            '<div class="grid-2">' +
+              '<div><label>New Join (Welcome + Invoice)</label><textarea id="tplWelcomeInvoice" rows="4">' + esc(t.welcomeInvoice || '') + '</textarea></div>' +
+              '<div><label>Renewal Receipt</label><textarea id="tplRenewalInvoice" rows="4">' + esc(t.renewalInvoice || '') + '</textarea></div>' +
+              '<div><label>Gym Leave / Holiday</label><textarea id="tplHoliday" rows="3">' + esc(t.holiday || '') + '</textarea></div>' +
+              '<div><label>New Rules Reminder</label><textarea id="tplRules" rows="3">' + esc(t.rules || '') + '</textarea></div>' +
+              '<div><label>Festival Wishes</label><textarea id="tplFestival" rows="3">' + esc(t.festival || '') + '</textarea></div>' +
+              '<div><label>Expiry Reminder</label><textarea id="tplExpiry" rows="2">' + esc(t.expiry || '') + '</textarea></div>' +
+              '<div><label>Absent Follow-up</label><textarea id="tplAbsent" rows="2">' + esc(t.absent || '') + '</textarea></div>' +
+              '<div><label>Birthday Wishes</label><textarea id="tplBirthday" rows="2">' + esc(t.birthday || '') + '</textarea></div>' +
+            '</div>' +
+            '<div class="row-wrap" style="margin-top:10px;"><button type="button" class="btn primary" id="btnSaveTemplates">Save Templates</button><button type="button" class="btn sm" id="btnResetTemplates">Restore Default Templates</button></div>' +
+          '</div>';
+      }
+
+      /* GLOBAL EVENTS */
+      document.addEventListener('input', function (e) {
+        var t = e.target;
+        if (t.id === 'bPhone') checkDuplicateMobile();
+        if (['bPtFee', 'bExtra', 'bDisc', 'bPaid'].includes(t.id)) recalcBilling(false);
+        if (t.id === 'bcNote') bcastNote = t.value;
+        if (t.id === 'bcFestival') bcastFestival = t.value;
+        if (t.id === 'dietPhone') dietPhoneVal = t.value;
+        if (t.dataset && t.dataset.dslotText != null) {
+          var sIdx = Number(t.dataset.dslotText);
+          if (state.dietSlots[sIdx]) {
+            state.dietSlots[sIdx].text = t.value;
+            var prev = document.getElementById('dietWaPreview');
+            if (prev) prev.value = buildDietWaText();
+          }
+        }
+        if (t.id === 'memSearchInp') {
+          memSearch = t.value;
+          renderMembers(document.getElementById('tabContent'));
+          var inp = document.getElementById('memSearchInp');
+          if (inp) { inp.focus(); inp.setSelectionRange(memSearch.length, memSearch.length); }
+        }
+        if (t.id === 'woSearchInp') {
+          workoutSearch = t.value;
+          renderWorkout(document.getElementById('tabContent'));
+          var winp = document.getElementById('woSearchInp');
+          if (winp) { winp.focus(); winp.setSelectionRange(workoutSearch.length, workoutSearch.length); }
+        }
+      });
+
+      document.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t.id === 'bPlan' || t.id === 'bJoin') recalcBilling(t.id === 'bPlan');
+        if (t.id === 'dietMember' && t.value) {
+          dietPhoneVal = t.value;
+          var dp = document.getElementById('dietPhone');
+          if (dp) dp.value = t.value;
+        }
+        if (['repPeriod', 'repMonth', 'repYear', 'repFrom', 'repTo'].includes(t.id)) refreshReports();
+        if (t.id === 'bcBatch') { bcastBatch = t.value; renderMembers(document.getElementById('tabContent')); }
+        if (t.id === 'bcStatus') { bcastStatus = t.value; renderMembers(document.getElementById('tabContent')); }
+        if (t.id === 'bcDate') { bcastDate = t.value; renderMembers(document.getElementById('tabContent')); }
+        if (t.id === 'bcNextDay') { bcastNextDay = t.value; renderMembers(document.getElementById('tabContent')); }
+        if (t.dataset && t.dataset.bio) {
+          var m = state.members.find(function (x) { return x.id === t.dataset.bio; });
+          if (m) { m.bioId = t.value.trim(); saveState(); }
+        }
+        if (t.id === 'inpImportJson' && t.files && t.files[0]) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              state = deepMergeState(JSON.parse(reader.result));
+              saveState(true); syncBrandHeader(); renderTab(); toast('JSON backup restored');
+            } catch (err) { toast('Invalid JSON file'); }
+          };
+          reader.readAsText(t.files[0]);
+        }
+        if (t.id === 'inpEsslCsv' && t.files && t.files[0]) {
+          var er = new FileReader();
+          er.onload = function () {
+            var count = processEsslCsv(er.result);
+            renderAttendance(document.getElementById('tabContent'));
+            toast('Processed eSSL CSV (' + count + ' new punches)');
+          };
+          er.readAsText(t.files[0]);
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t.dataset && t.dataset.quick) {
+          var p = t.dataset.quick.split('|');
+          document.getElementById('loginId').value = p[0];
+          document.getElementById('loginPw').value = p[1];
+          return;
+        }
+        if (t.dataset && t.dataset.pwtoggle) {
+          var inp = document.getElementById(t.dataset.pwtoggle);
+          if (inp) { var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; t.textContent = show ? 'HIDE' : 'SHOW'; }
+          return;
+        }
+        if (t.id === 'btnLogout' || t.closest('#btnLogout')) {
+          session = null;
+          document.getElementById('appShell').classList.add('hidden');
+          document.getElementById('loginView').classList.remove('hidden');
+          return;
+        }
+
+        /* Recovery Modal */
+        if (t.id === 'btnOpenRecovery') {
+          document.getElementById('recoveryModal').classList.remove('hidden');
+          document.getElementById('recStaffSelect').innerHTML = state.staff.map(function (s, i) { return '<option value="' + i + '">' + esc(s.name) + ' (' + esc(s.userId) + ')</option>'; }).join('');
+          document.getElementById('btnShareResetStaffWa').classList.add('hidden');
+          return;
+        }
+        if (t.id === 'btnCloseRecovery') { document.getElementById('recoveryModal').classList.add('hidden'); return; }
+        if (t.dataset && t.dataset.rectab) {
+          var isA = t.dataset.rectab === 'admin';
+          document.getElementById('recAdminPane').classList.toggle('hidden', !isA);
+          document.getElementById('recStaffPane').classList.toggle('hidden', isA);
+          document.getElementById('recTabAdmin').classList.toggle('primary', isA);
+          document.getElementById('recTabStaff').classList.toggle('primary', !isA);
+          return;
+        }
+        if (t.id === 'btnShowAdminId' || t.id === 'btnDoAdminReset') {
+          var v = (document.getElementById('recAdminVerify').value || '').trim();
+          var ok = (onlyDigits(v) && onlyDigits(v) === onlyDigits(state.brand.gymPhone)) || (v && v === state.admin.recoveryCode);
+          var rEl = document.getElementById('recAdminResult');
+          if (!ok) { rEl.style.color = '#f87171'; rEl.textContent = 'Invalid Gym Phone or Recovery Master Code.'; return; }
+          if (t.id === 'btnShowAdminId') { rEl.style.color = '#4ade80'; rEl.textContent = 'Current Admin ID: ' + state.admin.userId; return; }
+          var nid = (document.getElementById('recAdminNewId').value || '').trim();
+          var npin = (document.getElementById('recAdminNewPin').value || '').trim();
+          if (!nid && !npin) { rEl.style.color = '#f87171'; rEl.textContent = 'Enter new ID or PIN.'; return; }
+          if (nid) state.admin.userId = nid;
+          if (npin) state.admin.pin = npin;
+          saveState();
+          document.getElementById('loginId').value = state.admin.userId;
+          document.getElementById('loginPw').value = state.admin.pin;
+          rEl.style.color = '#4ade80'; rEl.textContent = 'Admin credentials reset!';
+          return;
+        }
+        if (t.id === 'btnDoStaffReset') {
+          var sv = (document.getElementById('recStaffVerify').value || '').trim();
+          var okS = (sv && sv === state.admin.pin) || (onlyDigits(sv) && onlyDigits(sv) === onlyDigits(state.brand.gymPhone));
+          var rs = document.getElementById('recStaffResult');
+          if (!okS) { rs.style.color = '#f87171'; rs.textContent = 'Invalid Admin PIN or Gym Phone.'; return; }
+          var st = state.staff[Number(document.getElementById('recStaffSelect').value)];
+          if (!st) return;
+          var nsid = (document.getElementById('recStaffNewId').value || '').trim();
+          var nspin = (document.getElementById('recStaffNewPin').value || '').trim();
+          if (nsid) st.userId = nsid;
+          if (nspin) st.pin = nspin;
+          saveState();
+          var waBtn = document.getElementById('btnShareResetStaffWa');
+          waBtn.href = waUrl(st.phone, state.brand.gymName + ' Staff Login\nLink: ' + (state.portalUrl || '') + '\nID: ' + st.userId + '\nPIN: ' + st.pin);
+          waBtn.classList.remove('hidden');
+          rs.style.color = '#4ade80'; rs.textContent = 'Staff login reset! Share on WhatsApp.';
+          return;
+        }
+
+        /* Bottom Nav */
+        var navBtn = t.closest('[data-tab]');
+        if (navBtn) { activeTab = navBtn.dataset.tab; renderNav(); renderTab(); return; }
+
+        /* Dashboard & Backup */
+        if (t.id === 'btnBackupNowDash' || t.id === 'btnBackupJson') return downloadJsonBackup();
+        if (t.id === 'btnGoNewBill') { activeTab = 'billing'; billFlow = 'new'; renderNav(); renderTab(); return; }
+        var rwBtn = t.closest('[data-remindwa]');
+        if (rwBtn) {
+          var parts = rwBtn.dataset.remindwa.split('|');
+          var rmid = parts[0], dLeft = Number(parts[1] || 0);
+          var rmObj = state.members.find(function (x) { return x.id === rmid; });
+          if (!rmObj) return;
+          var dTxt = dLeft === 0 ? 'Today' : (dLeft === 1 ? '1 day left' : (dLeft + ' days left'));
+          var rMsg = fillTemplate(state.templates.expiry, {
+            name: rmObj.name, gym: state.brand.gymName, plan: rmObj.planName || '',
+            expiry: rmObj.expiry || '', daysLeft: dTxt, tagline: state.brand.tagline || '', phone: state.brand.gymPhone || ''
+          });
+          reminderSentMap[rmid] = true;
+          renderDashboard(document.getElementById('tabContent'));
+          window.open(waUrl(rmObj.phone, rMsg), '_blank');
+          return;
+        }
+
+        /* Broadcast */
+        var btypeBtn = t.closest('[data-btype]');
+        if (btypeBtn) {
+          bcastType = btypeBtn.dataset.btype;
+          if (bcastType === 'holiday') bcastNote = 'நாளை ஜிம் லீவ். கவனமாக இருக்கவும்.';
+          if (bcastType === 'rules') bcastNote = 'புதிய விதிகள்: டவல், ஷூ கட்டாயம்; எடைகளை சரியாக வைக்கவும்.';
+          if (bcastType === 'festival') bcastNote = 'உங்களுக்கும் உங்கள் குடும்பத்தினருக்கும் இனிய வாழ்த்துகள்!';
+          renderMembers(document.getElementById('tabContent'));
+          return;
+        }
+        if (t.id === 'btnCopyBroadcast') return copyTextSafe(buildBroadcastMessage(getBroadcastTargets()[0] || { name: 'Member', id: 'BF-0001' }));
+        var bcs = t.closest('[data-bcsend]');
+        if (bcs) {
+          var mid = bcs.dataset.bcsend;
+          var mObj = state.members.find(function (x) { return x.id === mid; });
+          if (!mObj) return;
+          bcastSentMap[mid] = true;
+          renderMembers(document.getElementById('tabContent'));
+          window.open(waUrl(mObj.phone, buildBroadcastMessage(mObj)), '_blank');
+          return;
+        }
+
+        /* Member Modal */
+        var openMem = t.closest('[data-openmem]');
+        if (openMem) return openMemberModal(openMem.dataset.openmem);
+        if (t.id === 'btnCloseMemModal') { document.getElementById('memberModal').classList.add('hidden'); return; }
+        if (t.id === 'btnSaveMemModal' && openMemberId) {
+          var mm = state.members.find(function (x) { return x.id === openMemberId; });
+          if (mm) {
+            mm.name = document.getElementById('mmName').value.trim();
+            mm.admissionNo = document.getElementById('mmAdm').value.trim() || mm.id;
+            mm.phone = document.getElementById('mmPhone').value.trim();
+            mm.dob = document.getElementById('mmDob').value;
+            mm.bioId = document.getElementById('mmBio').value.trim();
+            mm.batch = document.getElementById('mmBatch').value;
+            mm.expiry = document.getElementById('mmExp').value;
+            saveState();
+            document.getElementById('memberModal').classList.add('hidden');
+            renderMembers(document.getElementById('tabContent'));
+            toast('Member updated');
+          }
+          return;
+        }
+        if (t.id === 'btnToggleFreeze' && openMemberId) {
+          var mf = state.members.find(function (x) { return x.id === openMemberId; });
+          if (mf) { mf.frozen = !mf.frozen; saveState(); openMemberModal(openMemberId); renderMembers(document.getElementById('tabContent')); }
+          return;
+        }
+        if (t.id === 'btnDelMem' && openMemberId) {
+          state.members = state.members.filter(function (x) { return x.id !== openMemberId; });
+          saveState();
+          document.getElementById('memberModal').classList.add('hidden');
+          renderMembers(document.getElementById('tabContent'));
+          toast('Member deleted');
+          return;
+        }
+
+        /* Billing */
+        var bf = t.closest('[data-bflow]');
+        if (bf) { billFlow = bf.dataset.bflow; pendingDraftBill = null; pdfReadyForSend = false; renderBilling(document.getElementById('tabContent')); return; }
+        var sw = t.closest('[data-switchrenew]');
+        if (sw) {
+          var targetM = state.members.find(function (x) { return x.id === sw.dataset.switchrenew; });
+          billFlow = 'renewal'; pendingDraftBill = null;
+          renderBilling(document.getElementById('tabContent'));
+          fillRenewalMember(targetM);
+          return;
+        }
+        if (t.id === 'btnFindRenew') {
+          var q = (document.getElementById('renewQuery').value || '').trim().toLowerCase();
+          var qd = onlyDigits(q);
+          var found = state.members.find(function (m) {
+            return (qd.length >= 6 && onlyDigits(m.phone).includes(qd)) || (m.id || '').toLowerCase() === q || (m.name || '').toLowerCase().includes(q);
+          });
+          if (found) fillRenewalMember(found); else toast('Member not found');
+          return;
+        }
+        var rt = t.closest('[data-rtype]');
+        if (rt) { receiptType = rt.dataset.rtype; pdfReadyForSend = false; renderBilling(document.getElementById('tabContent')); toast('Selected ' + (receiptType === 'online' ? 'Online PDF' : 'Physical Print')); return; }
+        var wam = t.closest('[data-wamode]');
+        if (wam) { waSendMode = wam.dataset.wamode; renderBilling(document.getElementById('tabContent')); toast('WhatsApp mode selected'); return; }
+        if (t.id === 'btnPrepareBill') {
+          if (isSavingBill) return;
+          var name = (document.getElementById('bName').value || '').trim();
+          if (!name) return toast('Enter client name');
+          var plan = state.plans.find(function (p) { return p.id === document.getElementById('bPlan').value; }) || state.plans[0];
+          var memberId = (document.getElementById('bId').value || '').trim();
+          var admNo = (document.getElementById('bAdm') || {}).value || memberId;
+          pendingDraftBill = {
+            flow: billFlow, invNo: 'INV-' + String(state.seqInv).padStart(3, '0'),
+            admissionNo: admNo.trim() || memberId, memberId: memberId, name: name,
+            phone: (document.getElementById('bPhone').value || '').trim(),
+            dob: (document.getElementById('bDob') || {}).value || '',
+            batch: (document.getElementById('bBatch') || {}).value || (billFlow === 'guest' ? 'Guest' : 'Morning'),
+            planName: plan.name, join: document.getElementById('bJoin').value,
+            expiry: document.getElementById('bExpiry').value, renewal: document.getElementById('bRenewal').value,
+            mode: document.getElementById('bMode').value, upi: document.getElementById('bUpi').value,
+            total: Number(document.getElementById('bTotal').value || 0),
+            paid: Number(document.getElementById('bPaid').value || 0),
+            due: Number(document.getElementById('bDue').value || 0),
+            date: todayYMD()
+          };
+          renderBilling(document.getElementById('tabContent'));
+          toast('Draft ready — tap Save Bill Now to confirm');
+          return;
+        }
+        if (t.id === 'btnCancelDraftBill') { pendingDraftBill = null; renderBilling(document.getElementById('tabContent')); return; }
+        if (t.id === 'btnConfirmSaveBill') {
+          if (!pendingDraftBill || isSavingBill) return;
+          isSavingBill = true;
+          var iv = Object.assign({}, pendingDraftBill);
+          pendingDraftBill = null;
+          if (iv.flow === 'guest') { state.seqGuest++; }
+          else if (iv.flow === 'renewal') {
+            var rm = state.members.find(function (x) { return x.id === iv.memberId; });
+            if (rm) { rm.expiry = iv.expiry; rm.planName = iv.planName; rm.batch = iv.batch; rm.admissionNo = iv.admissionNo; rm.frozen = false; }
+            else state.members.push({ id: iv.memberId, admissionNo: iv.admissionNo, name: iv.name, phone: iv.phone, dob: iv.dob, batch: iv.batch, planName: iv.planName, join: iv.join, expiry: iv.expiry, bioId: '' });
+          } else {
+            state.seqMember++;
+            state.members.push({ id: iv.memberId, admissionNo: iv.admissionNo, name: iv.name, phone: iv.phone, dob: iv.dob, batch: iv.batch, planName: iv.planName, join: iv.join, expiry: iv.expiry, bioId: '' });
+          }
+          state.seqInv++;
+          state.bills.unshift(iv);
+          lastInvoice = iv;
+          saveState();
+          setTimeout(function () { isSavingBill = false; renderBilling(document.getElementById('tabContent')); toast('Saved ' + iv.invNo); }, 300);
+          return;
+        }
+        if (t.id === 'btnGenPdfReceipt') {
+          if (!lastInvoice && !pendingDraftBill) return toast('Create a bill preview first');
+          pdfReadyForSend = true;
+          renderBilling(document.getElementById('tabContent'));
+          toast('PDF ready — tap Send PDF Receipt');
+          return;
+        }
+        if (t.id === 'btnSendPdfReceipt') {
+          if (!pdfReadyForSend) return toast('Tap Generate PDF first');
+          var targetIv = lastInvoice || pendingDraftBill;
+          window.print();
+          if (targetIv && targetIv.phone) window.open(waUrl(targetIv.phone, buildInvoiceWaMessage(targetIv)), '_blank');
+          pdfReadyForSend = false;
+          renderBilling(document.getElementById('tabContent'));
+          return;
+        }
+        if (t.id === 'btnPrintRep') return window.print();
+        if (t.id === 'btnWaBill') {
+          var wIv = lastInvoice || pendingDraftBill;
+          if (!wIv) return toast('Generate or save a bill first');
+          window.open(waUrl(wIv.phone, buildInvoiceWaMessage(wIv)), '_blank');
+          return;
+        }
+        var loadB = t.closest('[data-loadbill]');
+        if (loadB) {
+          var bObj = state.bills[Number(loadB.dataset.loadbill)];
+          if (bObj) { lastInvoice = bObj; document.getElementById('a4Preview').innerHTML = buildA4Html(bObj); toast('Loaded ' + bObj.invNo); }
+          return;
+        }
+        var delB = t.closest('[data-delbill]');
+        if (delB) { state.bills.splice(Number(delB.dataset.delbill), 1); saveState(); renderBilling(document.getElementById('tabContent')); toast('Bill deleted'); return; }
+        if (t.id === 'btnRenumberBills') return renumberInvoices();
+
+        /* Attendance & eSSL */
+        if (t.id === 'btnSampleEssl') {
+          var tdStr = todayYMD();
+          processEsslCsv('101,' + tdStr + ' 06:15:00,Active Demo Member\n102,' + tdStr + ' 06:42:00,Blocked Demo Member');
+          renderAttendance(document.getElementById('tabContent'));
+          toast('Loaded Sample eSSL CSV');
+          return;
+        }
+        if (t.id === 'btnClearEsslAlerts') { esslAlerts = []; renderAttendance(document.getElementById('tabContent')); return; }
+        var ci = t.closest('[data-checkin]');
+        if (ci) {
+          var cmid = ci.dataset.checkin, td = todayYMD();
+          if (!state.attendance.some(function (a) { return a.id === cmid && a.date === td; })) {
+            state.attendance.push({ id: cmid, date: td, source: 'manual' });
+            saveState(); renderAttendance(document.getElementById('tabContent')); toast('Marked Present');
+          }
+          return;
+        }
+
+        /* Diet Slots */
+        var dtog = t.closest('[data-dslot-toggle]');
+        if (dtog) {
+          var di = Number(dtog.dataset.dslotToggle);
+          if (state.dietSlots[di]) { state.dietSlots[di].active = !state.dietSlots[di].active; saveState(); renderDiet(document.getElementById('tabContent')); }
+          return;
+        }
+        var ddel = t.closest('[data-dslot-del]');
+        if (ddel) { state.dietSlots.splice(Number(ddel.dataset.dslotDel), 1); saveState(); renderDiet(document.getElementById('tabContent')); return; }
+        if (t.id === 'btnAddDietSlot') {
+          var sname = (document.getElementById('newDietSlotName').value || '').trim();
+          if (!sname) return toast('Enter slot name');
+          state.dietSlots.push({ id: 'ds_' + Date.now(), label: sname, active: true, text: '' });
+          saveState(); renderDiet(document.getElementById('tabContent'));
+          return;
+        }
+        if (t.id === 'btnSaveDiet') { saveState(); toast('Diet template saved'); return; }
+        if (t.id === 'btnSendDietWa') { saveState(); window.open(waUrl(dietPhoneVal || (document.getElementById('dietPhone') || {}).value, buildDietWaText()), '_blank'); return; }
+
+        /* Workout */
+        var wc = t.closest('[data-wcat]');
+        if (wc) { workoutCat = wc.dataset.wcat; workoutSearch = ''; renderWorkout(document.getElementById('tabContent')); return; }
+        var sp = t.closest('[data-split]');
+        if (sp) { pickedWorkouts = {}; SPLITS[sp.dataset.split].items.forEach(function (k) { pickedWorkouts[k] = true; }); renderWorkout(document.getElementById('tabContent')); toast('Loaded ' + SPLITS[sp.dataset.split].title); return; }
+        if (t.id === 'btnClearWo') { pickedWorkouts = {}; renderWorkout(document.getElementById('tabContent')); return; }
+        if (t.id === 'btnWoSelectCat') { (state.workouts[workoutCat] || []).forEach(function (ex) { pickedWorkouts[workoutCat + ': ' + ex] = true; }); renderWorkout(document.getElementById('tabContent')); return; }
+        if (t.id === 'btnWoClearCat') { (state.workouts[workoutCat] || []).forEach(function (ex) { delete pickedWorkouts[workoutCat + ': ' + ex]; }); renderWorkout(document.getElementById('tabContent')); return; }
+        var exl = t.closest('[data-exkey]');
+        if (exl) {
+          var k = exl.dataset.exkey, cb = exl.querySelector('input');
+          if (t.tagName !== 'INPUT' && cb) cb.checked = !cb.checked;
+          pickedWorkouts[k] = !!(cb && cb.checked);
+          var prev = document.getElementById('woPreview');
+          if (prev) prev.value = buildWorkoutPreview();
+          return;
+        }
+        if (t.id === 'btnAddEx') {
+          var ne = (document.getElementById('newExName').value || '').trim();
+          if (ne) { state.workouts[workoutCat].push(ne); saveState(); renderWorkout(document.getElementById('tabContent')); toast('Exercise added'); }
+          return;
+        }
+        if (t.id === 'btnSendWoWa') { window.open(waUrl(document.getElementById('woPhone').value, document.getElementById('woPreview').value), '_blank'); return; }
+
+        /* Progress */
+        if (t.id === 'btnLogProgress') {
+          var pm = state.members.find(function (x) { return x.id === (document.getElementById('prMem') || {}).value; });
+          state.progress.unshift({
+            date: document.getElementById('prDate').value || todayYMD(),
+            id: pm ? pm.id : '', name: pm ? pm.name : 'Member', phone: pm ? pm.phone : '',
+            weight: document.getElementById('prWeight').value || '-', chest: document.getElementById('prChest').value || '-',
+            waist: document.getElementById('prWaist').value || '-', arms: document.getElementById('prArms').value || '-', thigh: document.getElementById('prThigh').value || '-'
+          });
+          saveState(); renderProgress(document.getElementById('tabContent')); toast('Measurement logged');
+          return;
+        }
+        if (t.id === 'btnShareProgress') {
+          var lp = state.progress[0];
+          if (!lp) return toast('Log a measurement first');
+          window.open(waUrl(lp.phone, state.brand.gymName + ' Progress (' + lp.date + ')\nMember: ' + lp.name + '\nWeight: ' + lp.weight + ' kg | Chest: ' + lp.chest + ' | Waist: ' + lp.waist + ' | Arms: ' + lp.arms + ' | Thigh: ' + lp.thigh), '_blank');
+          return;
+        }
+
+        /* Expenses */
+        if (t.id === 'btnAddExp') {
+          var title = (document.getElementById('exTitle').value || '').trim();
+          var amt = Number(document.getElementById('exAmt').value || 0);
+          if (!title || !amt) return toast('Enter title & amount');
+          state.expenses.unshift({ date: document.getElementById('exDate').value || todayYMD(), title: title, amount: amt });
+          saveState(); renderExpenses(document.getElementById('tabContent')); toast('Expense added');
+          return;
+        }
+        if (t.dataset && t.dataset.delexp != null) { state.expenses.splice(Number(t.dataset.delexp), 1); saveState(); renderExpenses(document.getElementById('tabContent')); return; }
+
+        /* Settings */
+        if (t.id === 'btnSaveDashSettings') {
+          var rd = Math.max(1, Math.min(60, Number(document.getElementById('setRenewDays').value || 3)));
+          state.dashboard = {
+            renewalAlertDays: rd,
+            showUpcomingCard: document.getElementById('setShowUpcoming').checked,
+            showBirthdaysCard: document.getElementById('setShowBdays').checked,
+            showKpiCards: document.getElementById('setShowKpis').checked,
+            showBackupBanner: document.getElementById('setShowBackup').checked
+          };
+          saveState(); toast('Dashboard settings saved (' + rd + ' days alert)');
+          return;
+        }
+        if (t.id === 'btnSaveBrand') {
+          state.brand.gymName = document.getElementById('setGymName').value.trim() || 'BROTHERS FITNESS';
+          state.brand.tagline = document.getElementById('setGymTagline').value.trim();
+          state.brand.gymSubtitle = document.getElementById('setGymSub').value.trim();
+          state.brand.gymAddress = document.getElementById('setGymAddr').value.trim();
+          state.brand.gymPhone = document.getElementById('setGymPhone').value.trim();
+          saveState(); syncBrandHeader(); toast('Gym details updated');
+          return;
+        }
+        if (t.id === 'btnSaveAdmin') {
+          state.admin.userId = document.getElementById('setAdminId').value.trim() || state.admin.userId;
+          state.admin.pin = document.getElementById('setAdminPin').value.trim() || state.admin.pin;
+          state.admin.recoveryCode = document.getElementById('setAdminRecCode').value.trim() || state.admin.recoveryCode;
+          saveState(); toast('Admin credentials saved');
+          return;
+        }
+        if (t.id === 'btnAddPlan') {
+          var pn = document.getElementById('npName').value.trim();
+          var pm2 = Number(document.getElementById('npMonths').value || 0);
+          var pf = Number(document.getElementById('npFee').value || 0);
+          if (!pn || !pf) return toast('Enter plan name & fee');
+          state.plans.push({ id: 'p_' + Date.now(), name: pn, months: pm2, days: pm2 * 30, fee: pf });
+          saveState(); renderSettings(document.getElementById('tabContent'));
+          return;
+        }
+        if (t.dataset && t.dataset.delplan != null) { state.plans.splice(Number(t.dataset.delplan), 1); saveState(); renderSettings(document.getElementById('tabContent')); return; }
+        if (t.dataset && t.dataset.saveplan != null) {
+          var pi = Number(t.dataset.saveplan), pObj = state.plans[pi];
+          if (pObj) {
+            var nEl = document.querySelector('[data-editplan-name="' + pi + '"]');
+            var mEl = document.querySelector('[data-editplan-mo="' + pi + '"]');
+            var fEl = document.querySelector('[data-editplan-fee="' + pi + '"]');
+            pObj.name = (nEl && nEl.value.trim()) || pObj.name;
+            pObj.months = mEl ? Number(mEl.value || 0) : pObj.months;
+            pObj.days = pObj.months > 0 ? pObj.months * 30 : Math.max(1, pObj.days || 1);
+            pObj.fee = fEl ? Number(fEl.value || 0) : pObj.fee;
+            saveState(); toast('Plan updated');
+          }
+          return;
+        }
+        if (t.dataset && t.dataset.saveupi != null) {
+          var ui = Number(t.dataset.saveupi), uObj = state.upis[ui];
+          if (uObj) {
+            var ul = document.querySelector('[data-editupi-lbl="' + ui + '"]');
+            var uv = document.querySelector('[data-editupi-vpa="' + ui + '"]');
+            uObj.label = (ul && ul.value.trim()) || uObj.label;
+            uObj.vpa = (uv && uv.value.trim()) || uObj.vpa;
+            saveState(); toast('UPI ID updated');
+          }
+          return;
+        }
+        if (t.dataset && t.dataset.primupi != null) { var idx = Number(t.dataset.primupi); state.upis.forEach(function (u, i) { u.primary = i === idx; }); saveState(); renderSettings(document.getElementById('tabContent')); return; }
+        if (t.dataset && t.dataset.delupi != null) {
+          if (state.upis.length <= 1) return toast('Keep at least 1 UPI ID');
+          state.upis.splice(Number(t.dataset.delupi), 1);
+          if (!state.upis.some(function (u) { return u.primary; })) state.upis[0].primary = true;
+          saveState(); renderSettings(document.getElementById('tabContent')); toast('UPI ID deleted');
+          return;
+        }
+        if (t.id === 'btnAddUpi') {
+          var lbl = document.getElementById('newUpiLabel').value.trim() || 'UPI';
+          var vpa = document.getElementById('newUpiVpa').value.trim();
+          if (!vpa) return toast('Enter UPI ID');
+          state.upis.push({ id: 'u_' + Date.now(), label: lbl, vpa: vpa, primary: false });
+          saveState(); renderSettings(document.getElementById('tabContent'));
+          return;
+        }
+        if (t.id === 'btnAddStaff') {
+          var sn = document.getElementById('stName').value.trim();
+          var sid = document.getElementById('stId').value.trim();
+          var spin = document.getElementById('stPin').value.trim();
+          if (!sn || !sid || !spin) return toast('Fill staff name, ID & PIN');
+          state.staff.push({ id: 's_' + Date.now(), name: sn, phone: document.getElementById('stPhone').value.trim(), userId: sid, pin: spin });
+          state.portalUrl = document.getElementById('setPortalUrl').value.trim();
+          saveState(); renderSettings(document.getElementById('tabContent'));
+          return;
+        }
+        if (t.dataset && t.dataset.delstaff != null) { state.staff.splice(Number(t.dataset.delstaff), 1); saveState(); renderSettings(document.getElementById('tabContent')); return; }
+        if (t.id === 'btnSaveSb') {
+          state.supabase = { url: document.getElementById('sbUrl').value.trim(), anonKey: document.getElementById('sbKey').value.trim(), gymId: document.getElementById('sbGym').value.trim() || 'brothers-fitness-main', autoSync: document.getElementById('sbAuto').checked };
+          state.portalUrl = document.getElementById('setPortalUrl').value.trim();
+          saveState(true); toast('Supabase settings saved');
+          return;
+        }
+        if (t.id === 'btnPushSb') return pushCloudState();
+        if (t.id === 'btnPullSb') return pullCloudState();
+        if (t.id === 'btnSaveEssl') {
+          state.essl = Object.assign({}, state.essl, {
+            model: document.getElementById('esModel').value.trim(),
+            ip: document.getElementById('esIp').value.trim() || '192.168.1.201',
+            port: Number(document.getElementById('esPort').value || 4370),
+            commKey: document.getElementById('esKey').value.trim() || '0',
+            enabled: document.getElementById('esEnabled').checked,
+            autoBlockExpired: document.getElementById('esAutoBlock').checked
+          });
+          saveState(); toast('eSSL settings saved');
+          return;
+        }
+        if (t.id === 'btnCopyEsslSql') return copyTextSafe(ESSL_SQL);
+        if (t.id === 'btnSaveTemplates') {
+          state.templates = Object.assign({}, state.templates, {
+            welcomeInvoice: document.getElementById('tplWelcomeInvoice').value,
+            renewalInvoice: document.getElementById('tplRenewalInvoice').value,
+            invoice: document.getElementById('tplWelcomeInvoice').value,
+            holiday: document.getElementById('tplHoliday').value,
+            rules: document.getElementById('tplRules').value,
+            festival: document.getElementById('tplFestival').value,
+            expiry: document.getElementById('tplExpiry').value,
+            absent: document.getElementById('tplAbsent').value,
+            birthday: document.getElementById('tplBirthday').value
+          });
+          saveState(); toast('WhatsApp templates saved');
+        }
+        if (t.id === 'btnResetTemplates') {
+          state.templates = freshState().templates;
+          saveState(); renderSettings(document.getElementById('tabContent')); toast('Default templates restored');
+        }
+      });
+
+      syncBrandHeader();
+    })();
+  </script>
+</body>
+</html>
